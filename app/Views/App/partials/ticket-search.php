@@ -1,0 +1,27 @@
+<?php
+/**
+ * Busca da listagem de chamados (GET ?q=). Mantém o filtro de status, que está no caminho da URL.
+ *
+ * @var string $listPath
+ * @var string $search
+ */
+?>
+<form action="<?= $this->e(url($listPath)) ?>" method="get" class="row g-2 mb-3" role="search">
+    <div class="col-12 col-md-8 col-lg-6">
+        <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input type="search" name="q" class="form-control" maxlength="100"
+                   placeholder="Buscar por nº, título, escola ou solicitante"
+                   aria-label="Buscar chamados"
+                   value="<?= $this->e($search) ?>">
+            <button type="submit" class="btn btn-primary">Buscar</button>
+        </div>
+    </div>
+    <?php if ($search !== ''): ?>
+        <div class="col-auto">
+            <a href="<?= $this->e(url($listPath)) ?>" class="btn btn-light-secondary">
+                <i class="bi bi-x-lg me-1"></i>Limpar busca
+            </a>
+        </div>
+    <?php endif; ?>
+</form>

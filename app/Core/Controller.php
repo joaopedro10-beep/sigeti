@@ -50,6 +50,30 @@ abstract class Controller
         ]];
     }
 
+    /** Chamados por página nas listagens */
+    protected const TICKETS_PER_PAGE = 15;
+
+    /**
+     * Monta a listagem paginada de chamados (busca ?q=, página ?page=).
+     *
+     * @return array variáveis para a view: tickets, pagination, search, listPath
+     */
+    protected function paginatedTickets(array $filters, string $listPath): array
+    {
+        $search = mb_substr(trim((string)filter_input(INPUT_GET, "q")), 0, 100);
+        $filters["search"] = $search;
+
+        $ticketModel = new \App\Models\Ticket\Ticket();
+        $pagination = Pagination::fromRequest($ticketModel->countList($filters), static::TICKETS_PER_PAGE);
+
+        return [
+            "tickets" => $ticketModel->paginatedList($filters, $pagination->limit(), $pagination->offset()),
+            "pagination" => $pagination,
+            "search" => $search,
+            "listPath" => $listPath,
+        ];
+    }
+
     protected function validateCsrfToken(?array $data, string $route): void
     {
         if (!$data || !csrf_verify($data['_csrf'] ?? null)) {

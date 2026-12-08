@@ -44,8 +44,10 @@
                         </a>
                     </div>
                     <div class="card-body">
+                        <?= $this->insert('partials/ticket-search', ['listPath' => $listPath, 'search' => $search]) ?>
+
                         <div class="table-responsive">
-                            <table class="table table-hover" id="table1">
+                            <table class="table table-hover">
                                 <thead>
                                 <tr>
                                     <th>#</th>
@@ -127,14 +129,20 @@
                                     <tr>
                                         <td colspan="9" class="text-center text-muted fst-italic py-4">
                                             <i class="bi bi-inbox-fill me-2"></i>
-                                            Nenhum chamado cadastrado ainda.
-                                            <a href="<?= url('/professor/chamados/cadastrar') ?>">Abrir o primeiro</a>
+                                            <?php if ($search !== '' || isset($statusLabel)): ?>
+                                                Nenhum chamado encontrado para este filtro.
+                                            <?php else: ?>
+                                                Nenhum chamado cadastrado ainda.
+                                                <a href="<?= url('/professor/chamados/cadastrar') ?>">Abrir o primeiro</a>
+                                            <?php endif; ?>
                                         </td>
                                     </tr>
                                 <?php endif; ?>
                                 </tbody>
                             </table>
                         </div>
+
+                        <?= $this->insert('partials/ticket-pagination', ['pagination' => $pagination, 'listPath' => $listPath, 'search' => $search]) ?>
                     </div>
                 </div>
             </section>

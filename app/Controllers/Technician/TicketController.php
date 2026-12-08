@@ -26,10 +26,11 @@ class TicketController extends Controller
     {
         $filter = $this->ticketStatusFilter($data, "/tecnico/chamados");
 
-        $tickets = (new Ticket())->ticketsOrderedByStatusPriorityAndOpeningDate($filter["status"]);
+        // URL atual da listagem (com o filtro de status), usada nos links de página e na busca
+        $listPath = "/tecnico/chamados" . (!empty($data["status"]) ? "/" . $data["status"] : "");
 
         echo $this->view->render("technician/tickets/index", [
-            "tickets" => $tickets,
+            ...$this->paginatedTickets(["status" => $filter["status"]], $listPath),
             ...$filter["view"],
         ]);
         clear_old();

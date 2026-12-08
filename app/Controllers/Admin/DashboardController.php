@@ -31,11 +31,14 @@ class DashboardController extends Controller
         $recentRegisteredUsers = $user->recentRegisteredUsers();
         $totalDepartments = $departments->totalDepartments();
         $totalRoles = $role->totalRoles();
+        // Lista do card "Perfis cadastrados" (a view usava $roles, que nunca era enviado)
+        $roles = $role->orderBy("name")->get();
 
         echo $this->view->render("admin/dashboard", [
             "totalUsers" => $totalUsers,
             "totalDepartments" => $totalDepartments,
             "totalRoles" => $totalRoles,
+            "roles" => $roles,
             "totalOpenTickets" => $totalOpenTickets,
             "recentUsers" => $recentUsers,
             "recentRegisteredUsers" => $recentRegisteredUsers

@@ -3,6 +3,7 @@
 namespace App\Controllers\Teacher;
 
 use App\Core\Auth;
+use App\Core\Connection;
 use App\Core\Controller;
 use App\Core\Message;
 use App\Core\Permission;
@@ -10,6 +11,7 @@ use App\Models\Category;
 use App\Models\School;
 use App\Models\SchoolUser;
 use App\Models\Ticket\Ticket;
+use App\Models\Ticket\TicketHistory;
 use App\Models\User;
 
 class TicketController extends Controller
@@ -66,7 +68,7 @@ class TicketController extends Controller
 
         } else {
 
-            if (!(int)$data["school_id"]) {
+            if (!(int)($data["school_id"] ?? 0)) {
                 Message::warning("Selecione a escola para o chamado.");
                 redirect("/professor/chamados/cadastrar");
                 return;
@@ -85,16 +87,16 @@ class TicketController extends Controller
                 return;
             }
 
-            $schoolId = $data["school_id"];
+            $schoolId = (int)$data["school_id"];
         }
 
         $ticket = new Ticket();
 
         $payload = [
             "title" => $data["title"] ?? null,
-            "description" => $data["description"],
+            "description" => $data["description"] ?? null,
             "school_id" => $schoolId,
-            "category_id" => $data["category_id"],
+            "category_id" => (int)($data["category_id"] ?? 0) ?: null,
             "opened_by" => $loggedUser->getId(),
             "status" => Ticket::OPEN,
             "priority" => Ticket::MEAN,
@@ -116,14 +118,25 @@ class TicketController extends Controller
             return;
         }
 
+        $connection = Connection::getInstance();
+
         try {
+            $connection->beginTransaction();
 
             $ticket->fill($payload);
             $ticket->setOpenedAt();
             $ticket->save();
 
-        } catch (\InvalidArgumentException $invalidArgumentException) {
+            TicketHistory::register($ticket->getId(), $loggedUser->getId(), null, Ticket::OPEN, "Chamado aberto.");
 
+            $connection->commit();
+
+        } catch (\InvalidArgumentException $invalidArgumentException) {
+            if ($connection->inTransaction()) {
+                $connection->rollBack();
+            }
+
+            flash_old($data);
             Message::error($invalidArgumentException->getMessage());
             redirect("/professor/chamados/cadastrar");
             return;

@@ -118,8 +118,8 @@
                                                 <select name="assigned_to" id="assigned_to" class="form-select">
                                                     <option value="">— Sem técnico atribuído —</option>
                                                     <?php foreach ($technicians as $technician): ?>
-                                                        <option value="<?= old('assigned_to', $technician->getId())?>"
-                                                                <?= $ticket->getAssignedTo() == $technician->getId() ? 'selected' : '' ?>>
+                                                        <option value="<?= $technician->getId() ?>"
+                                                                <?= $ticket->getAssignedTo() === $technician->getId() ? 'selected' : '' ?>>
                                                             <?= htmlspecialchars($technician->getName()) ?>
                                                         </option>
                                                     <?php endforeach; ?>
@@ -192,6 +192,43 @@
                             </form>
                         </div>
                     </div>
+
+                    <?php if (\App\Core\Auth::hasPermission(\App\Core\Permission::VIEW_TICKET_HISTORY)): ?>
+                        <div class="card">
+                            <div class="card-header">
+                                <h4 class="card-title">
+                                    <i class="bi bi-clock-history me-2"></i>
+                                    Histórico
+                                </h4>
+                            </div>
+                            <div class="card-body">
+                                <?php if (!empty($history)): ?>
+                                    <ul class="list-unstyled mb-0">
+                                        <?php foreach ($history as $entry): ?>
+                                            <li class="border-start border-3 ps-3 pb-3">
+                                                <small class="text-muted">
+                                                    <?= $entry->getChangedAt() ? date('d/m/Y H:i', strtotime($entry->getChangedAt())) : '—' ?>
+                                                    — <?= htmlspecialchars($entry->changedBy()?->getName() ?? '—') ?>
+                                                </small>
+                                                <div>
+                                                    <?php if ($entry->getFromStatus() && $entry->getFromStatus() !== $entry->getToStatus()): ?>
+                                                        <?= \App\Models\Ticket\Ticket::statusLabel($entry->getFromStatus()) ?>
+                                                        <i class="bi bi-arrow-right"></i>
+                                                    <?php endif; ?>
+                                                    <strong><?= \App\Models\Ticket\Ticket::statusLabel($entry->getToStatus()) ?></strong>
+                                                </div>
+                                                <?php if ($entry->getNote()): ?>
+                                                    <small><?= htmlspecialchars($entry->getNote()) ?></small>
+                                                <?php endif; ?>
+                                            </li>
+                                        <?php endforeach; ?>
+                                    </ul>
+                                <?php else: ?>
+                                    <p class="text-muted fst-italic mb-0">Nenhuma alteração registrada.</p>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    <?php endif; ?>
 
                 </div>
             </div>

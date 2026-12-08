@@ -22,21 +22,27 @@ class DashboardController extends Controller
         Auth::requirePermission(Permission::VIEW_TECHNICIAN_DASHBOARD);
 
         $ticketsModel = new Ticket();
-        $tickets = (new Ticket())->ticketsOrderedByStatusPriorityAndOpeningDate();
-        $quantityTicketsByMonth = $ticketsModel->countTicketsByMonth();
-        $quantityTicketsByCategory = $ticketsModel->countTicketsByCategory();
-        $quantityTicketsByStatus = $ticketsModel->countTicketsByStatus();
 
-        $avgResolutionsDays = $ticketsModel->avgResolutionDaysByMonthCurrentYear(2024);
-        $ticketsPriorityAndStatus = $ticketsModel->countByPriorityAndStatusCurrentYear(2024);
+        // Ano exibido: ?ano=AAAA (apenas anos que possuem chamados); padrão = ano atual
+        $currentYear = (int)date("Y");
+        $availableYears = $ticketsModel->availableYears();
+
+        if (!in_array($currentYear, $availableYears, true)) {
+            array_unshift($availableYears, $currentYear);
+        }
+
+        $year = filter_input(INPUT_GET, "ano", FILTER_VALIDATE_INT);
+        $year = in_array($year, $availableYears, true) ? $year : $currentYear;
 
         echo $this->view->render("technician/dashboard", [
-            "tickets" => $tickets,
-            "quantityTicketsByMonth" => $quantityTicketsByMonth,
-            "quantityTicketsByCategory" => $quantityTicketsByCategory,
-            "quantityTicketsByStatus" => $quantityTicketsByStatus,
-            "avgResolutionsDays" => $avgResolutionsDays,
-            "ticketsPriorityAndStatus" => $ticketsPriorityAndStatus
+            "tickets" => $ticketsModel->ticketsOrderedByStatusPriorityAndOpeningDate(),
+            "year" => $year,
+            "availableYears" => $availableYears,
+            "quantityTicketsByMonth" => $ticketsModel->countTicketsByMonth(null, $year),
+            "quantityTicketsByCategory" => $ticketsModel->countTicketsByCategory(null, $year),
+            "quantityTicketsByStatus" => $ticketsModel->countTicketsByStatus(null, $year),
+            "avgResolutionDays" => $ticketsModel->avgResolutionDaysByMonthCurrentYear($year),
+            "ticketsByPriorityAndStatus" => $ticketsModel->countByPriorityAndStatusCurrentYear($year)
         ]);
     }
 }

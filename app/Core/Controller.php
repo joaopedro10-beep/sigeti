@@ -74,6 +74,9 @@ abstract class Controller
         ];
     }
 
+    /** Chamados listados nos dashboards (os demais ficam na lista paginada) */
+    protected const DASHBOARD_TICKETS = 10;
+
     /** Registros por página nas listagens de cadastros */
     protected const RECORDS_PER_PAGE = 15;
 

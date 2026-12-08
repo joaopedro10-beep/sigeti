@@ -24,7 +24,7 @@ class DashboardController extends Controller
         $userId = Auth::user()->id;
 
         // Apenas os chamados abertos pelo próprio solicitante
-        $tickets = $ticketsModel->ticketsOrderedByStatusPriorityAndOpeningDateByUser($userId);
+        $tickets = $ticketsModel->ticketsOrderedByStatusPriorityAndOpeningDateByUser($userId, null, self::DASHBOARD_TICKETS);
 
         $quantityTicketsByMonth = $ticketsModel->countTicketsByMonth($userId);
         $quantityTicketsByCategory = $ticketsModel->countTicketsByCategory($userId);
@@ -32,6 +32,7 @@ class DashboardController extends Controller
 
         echo $this->view->render("teacher/dashboard", [
            "tickets" => $tickets,
+           "dashboardTicketsLimit" => self::DASHBOARD_TICKETS,
             "quantityTicketsByMonth" => $quantityTicketsByMonth,
             "quantityTicketsByCategory" => $quantityTicketsByCategory,
             "quantityTicketsByStatus" => $quantityTicketsByStatus,

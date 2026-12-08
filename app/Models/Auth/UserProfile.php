@@ -148,7 +148,7 @@ class UserProfile extends AbstractModel
         if ($jobTitle !== null) {
             $jobTitle = trim(strip_tags($jobTitle));
 
-            if (strlen($jobTitle) > 100) {
+            if (mb_strlen($jobTitle) > 100) {
                 throw new \InvalidArgumentException("O cargo deve ter no máximo 100 caracteres.");
             }
         }
@@ -166,7 +166,7 @@ class UserProfile extends AbstractModel
         if ($registration !== null) {
             $registration = trim($registration);
 
-            if (strlen($registration) > 50) {
+            if (mb_strlen($registration) > 50) {
                 throw new \InvalidArgumentException("A matrícula deve ter no máximo 50 caracteres.");
             }
         }
@@ -184,7 +184,7 @@ class UserProfile extends AbstractModel
         if ($specialty !== null) {
             $specialty = trim(strip_tags($specialty));
 
-            if (strlen($specialty) > 100) {
+            if (mb_strlen($specialty) > 100) {
                 throw new \InvalidArgumentException("A especialidade deve ter no máximo 100 caracteres.");
             }
         }
@@ -202,7 +202,7 @@ class UserProfile extends AbstractModel
         if ($bio !== null) {
             $bio = trim(strip_tags($bio));
 
-            if (strlen($bio) > 1000) {
+            if (mb_strlen($bio) > 1000) {
                 throw new \InvalidArgumentException("A bio deve ter no máximo 1000 caracteres.");
             }
         }
@@ -220,7 +220,7 @@ class UserProfile extends AbstractModel
         if ($city !== null) {
             $city = trim(strip_tags($city));
 
-            if (strlen($city) > 100) {
+            if (mb_strlen($city) > 100) {
                 throw new \InvalidArgumentException("A cidade deve ter no máximo 100 caracteres.");
             }
         }
@@ -238,7 +238,7 @@ class UserProfile extends AbstractModel
         if ($state !== null) {
             $state = trim(strip_tags($state));
 
-            if (strlen($state) > 100) {
+            if (mb_strlen($state) > 100) {
                 throw new \InvalidArgumentException("O estado deve ter no máximo 100 caracteres.");
             }
         }
@@ -256,7 +256,7 @@ class UserProfile extends AbstractModel
         if ($country !== null) {
             $country = trim(strip_tags($country));
 
-            if (strlen($country) > 100) {
+            if (mb_strlen($country) > 100) {
                 throw new \InvalidArgumentException("O país deve ter no máximo 100 caracteres.");
             }
         }

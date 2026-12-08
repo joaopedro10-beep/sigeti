@@ -62,7 +62,7 @@ class User extends AbstractModel
     {
         $name = trim(strip_tags($name));
 
-        if (strlen($name) < 3) {
+        if (mb_strlen($name) < 3) {
             throw new \InvalidArgumentException("O nome do usuário deve ter pelo menos 3 caracteres.");
         }
 

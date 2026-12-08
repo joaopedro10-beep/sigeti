@@ -9,6 +9,9 @@ class TicketComment extends AbstractModel
 {
     protected string $table = 'tickets_comments';
 
+    /** Tamanho máximo do comentário (a coluna TEXT comporta 65.535 bytes) */
+    public const COMMENT_MAX = 5000;
+
     protected string $primaryKey = 'id';
     protected array $fillable = [
         "ticket_id",
@@ -51,9 +54,12 @@ class TicketComment extends AbstractModel
 
     public function setComment(string $comment): void
     {
-        $comment = (strip_tags($comment));
-        if (strlen($comment) < 20) {
+        $comment = trim(strip_tags($comment));
+        if (mb_strlen($comment) < 20) {
             throw new \InvalidArgumentException("Este campo deve ter pelo menos 20 caracteres");
+        }
+        if (mb_strlen($comment) > self::COMMENT_MAX) {
+            throw new \InvalidArgumentException("O comentário deve ter no máximo " . self::COMMENT_MAX . " caracteres");
         }
         $this->attributes["comment"] = $comment;
     }

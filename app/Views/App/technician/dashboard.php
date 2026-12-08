@@ -189,14 +189,20 @@
         <!-- Basic Tables start -->
         <section class="section">
             <div class="card">
-                <div class="card-header">
-                    <h5 class="card-title">
-                        Chamados <strong>por Prioridade</strong>
-                    </h5>
+                <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <h5 class="card-title mb-1">
+                            Chamados <strong>por Prioridade</strong>
+                        </h5>
+                        <small class="text-muted">Os <?= (int)$dashboardTicketsLimit ?> mais urgentes, por status e prioridade</small>
+                    </div>
+                    <a href="<?= url('/tecnico/chamados') ?>" class="btn btn-sm btn-outline-primary">
+                        Ver todos os chamados <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
                 </div>
                 <div class="card-body">
                     <div class="table-responsive">
-                        <table class="table table-hover" id="table1">
+                        <table class="table table-hover">
                             <thead>
                             <tr>
                                 <th>#</th>

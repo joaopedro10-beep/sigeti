@@ -87,7 +87,7 @@ class TicketAttachment extends AbstractModel
             throw new \InvalidArgumentException("O nome do arquivo não pode ser vazio.");
         }
 
-        if (strlen($originalName) > 255) {
+        if (mb_strlen($originalName) > 255) {
             throw new \InvalidArgumentException("O nome do arquivo deve ter no máximo 255 caracteres.");
         }
 

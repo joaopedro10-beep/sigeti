@@ -261,23 +261,23 @@ class Ticket extends AbstractModel
 
     public function school(): ?School
     {
-        return $this->getSchoolId() > 0 ? School::find($this->getSchoolId()) : null;
+        return $this->getSchoolId() > 0 ? School::findCached($this->getSchoolId()) : null;
     }
 
     public function category(): ?Category
     {
-        return $this->getCategoryId() > 0 ? Category::find($this->getCategoryId()) : null;
+        return $this->getCategoryId() > 0 ? Category::findCached($this->getCategoryId()) : null;
     }
 
     public function openedBy(): ?User
     {
-        return $this->getOpenedBy() > 0 ? User::find($this->getOpenedBy()) : null;
+        return $this->getOpenedBy() > 0 ? User::findCached($this->getOpenedBy()) : null;
 
     }
 
     public function assignedTo(): ?User
     {
-        return $this->getAssignedTo() > 0 ? User::find($this->getAssignedTo()) : null;
+        return $this->getAssignedTo() > 0 ? User::findCached($this->getAssignedTo()) : null;
     }
 
     public function validateBusinessRules(array $data): ?array

@@ -24,14 +24,14 @@ $router->put("/usuarios/editar/{id}", "Technician\\UserController@update");
 $router->delete("/usuarios/excluir/{id}", "Technician\\UserController@destroy");
 
 $router->get("/chamados", "Technician\\TicketController@index");
+// Filtro por status (abertos, em-andamento, ...). O router usa a ÚLTIMA rota que casa,
+// por isso esta vem ANTES de /chamados/cadastrar, que a sobrepõe.
+$router->get("/chamados/{status}", "Technician\\TicketController@index");
 $router->get("/chamados/cadastrar", "Technician\\TicketController@create");
 $router->post("/chamados/cadastrar", "Technician\\TicketController@store");
 $router->get("/chamados/editar/{id}", "Technician\\TicketController@edit");
 $router->put("/chamados/editar/{id}", "Technician\\TicketController@update");
 $router->delete("/chamados/excluir/{id}", "Technician\\TicketController@destroy");
-// Filtro por status (abertos, em-andamento, aguardando, resolvidos, finalizados, arquivados).
-// Declarada depois de /chamados/cadastrar para não capturar essa rota.
-$router->get("/chamados/{status}", "Technician\\TicketController@index");
 
 
 $router->get("/chamados/{ticket_id}/comentarios", "Technician\\TicketCommentController@index");

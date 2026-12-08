@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Core\Auth;
 use App\Core\Controller;
 use App\Core\Email;
+use App\Core\LoginThrottle;
 use App\Core\Message;
 use App\Core\Session;
 use App\Models\Role\Role;
@@ -45,13 +46,24 @@ class AuthController extends Controller
             return;
         }
 
-        $user = User::findByEmail($data['email']);
+        $email = (string)$data['email'];
 
-        if (!$user || !$user->passwordVerify($data['password'])) {
+        if ($seconds = LoginThrottle::secondsLocked($email)) {
+            Message::error("Muitas tentativas de login. Tente novamente em " . (int)ceil($seconds / 60) . " minuto(s).");
+            redirect("/entrar");
+            return;
+        }
+
+        $user = User::findByEmail($email);
+
+        if (!$user || !$user->passwordVerify((string)$data['password'])) {
+            LoginThrottle::registerFailure($email);
             Message::warning("Credenciais inválidas.");
             redirect("/entrar");
             return;
         }
+
+        LoginThrottle::clear($email);
 
         if ($user->getStatus() === User::INACTIVE) {
             Message::error("Usuário está INATIVO. Contate o administrador.");
@@ -89,7 +101,9 @@ class AuthController extends Controller
             return;
         }
 
+        // Novo ID de sessão e novo token CSRF ao trocar de nível de privilégio
         $session->regenerate();
+        $session->unset("_csrf");
 
         $user->setLastLoginAt();
         $user->save();

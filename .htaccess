@@ -21,6 +21,12 @@ RewriteRule ^composer\.(json|lock)$ - [R=404,L]
 # Nenhum script PHP pode ser executado diretamente nas pastas de assets
 RewriteRule ^(public|resources)/.*\.php$ - [R=404,L]
 
+# Páginas de demonstração/documentação dos temas (só os assets são usados pelo sistema)
+RewriteRule ^resources/.*\.(html?|md|txt)$ - [R=404,L]
+
+# Migrações e schema do banco
+RewriteRule ^database(/|$) - [R=404,L]
+
 # ---------------------------------------------------------------------------
 # Front controller: o que não for arquivo ou pasta existente vai para o router
 # ---------------------------------------------------------------------------

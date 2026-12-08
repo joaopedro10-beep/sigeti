@@ -157,7 +157,7 @@ class User extends AbstractModel
         }
 
         if ($this->roleCache === null || $this->roleCache->getId() !== $this->getRoleId()) {
-            $this->roleCache = Role::find($this->getRoleId());
+            $this->roleCache = Role::findCached($this->getRoleId());
         }
 
         return $this->roleCache;
@@ -344,7 +344,7 @@ class User extends AbstractModel
 
         /** @var SchoolUser $link */
         foreach ($links as $link) {
-            $schools[] = School::find($link->getSchoolId());
+            $schools[] = School::findCached($link->getSchoolId());
         }
 
         return $schools ?? null;

@@ -1,6 +1,6 @@
 <?php
 
-function url(string $path = null): string
+function url(?string $path = null): string
 {
     $base = APP_URL;
 
@@ -17,7 +17,7 @@ function redirect(string $path): void
     exit;
 }
 
-function assets(string $path = null): string
+function assets(?string $path = null): string
 {
     $base = APP_URL . "/public/assets";
 
@@ -28,7 +28,7 @@ function assets(string $path = null): string
     return $base;
 }
 
-function assets_sb_admin(string $path = null): string
+function assets_sb_admin(?string $path = null): string
 {
     $base = APP_URL . "/resources/themes/startbootstrap-sb-admin-2-gh-pages";
 
@@ -38,7 +38,7 @@ function assets_sb_admin(string $path = null): string
 
     return $base;
 }
-function assets_flex_start(string $path = null): string
+function assets_flex_start(?string $path = null): string
 {
     $base = APP_URL . "/resources/themes/FlexStart-1.0.0";
 
@@ -48,7 +48,7 @@ function assets_flex_start(string $path = null): string
 
     return $base;
 }
-function assets_mazer(string $path = null): string
+function assets_mazer(?string $path = null): string
 {
     $base = APP_URL . "/resources/themes/dist";
 

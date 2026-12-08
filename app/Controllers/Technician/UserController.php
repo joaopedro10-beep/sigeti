@@ -3,6 +3,7 @@
 namespace App\Controllers\Technician;
 
 use App\Core\Auth;
+use App\Core\Connection;
 use App\Core\Controller;
 use App\Core\Message;
 use App\Core\Permission;
@@ -95,13 +96,19 @@ class UserController extends Controller
                 redirect("/tecnico/usuarios/cadastrar");
             }
 
+            // Usuário e vínculos com escolas: tudo ou nada
+            Connection::getInstance()->beginTransaction();
+
             $newUser->save();
 
             if ($newUser->isRequester()) {
                 $this->synchronizeSchoolUser($newUser->getId(), $schoolLinks);
             }
 
+            Connection::getInstance()->commit();
+
         } catch (\InvalidArgumentException $invalidArgumentException) {
+            $this->rollBack();
             flash_old($data);
             Message::error($invalidArgumentException->getMessage());
             redirect("/tecnico/usuarios/cadastrar");
@@ -232,6 +239,9 @@ class UserController extends Controller
                 redirect("/tecnico/usuarios/editar/" . $user->getId());
             }
 
+            // Usuário e vínculos com escolas: tudo ou nada (antes, uma falha podia deixar o usuário sem escolas)
+            Connection::getInstance()->beginTransaction();
+
             $user->save();
             $this->removeSchoolUserLinks($user->getId());
 
@@ -239,7 +249,10 @@ class UserController extends Controller
                 $this->synchronizeSchoolUser($user->getId(), $schoolLinks);
             }
 
+            Connection::getInstance()->commit();
+
         } catch (\InvalidArgumentException $invalidArgumentException) {
+            $this->rollBack();
             Message::error($invalidArgumentException->getMessage());
             redirect("/tecnico/usuarios/editar/" . $user->getId());
             return;
@@ -277,6 +290,14 @@ class UserController extends Controller
 
         Message::success("Usuário excluído com sucesso!");
         redirect("/tecnico/usuarios");
+    }
+
+    private function rollBack(): void
+    {
+        $connection = Connection::getInstance();
+        if ($connection->inTransaction()) {
+            $connection->rollBack();
+        }
     }
 
     private function isSelf(User $user): bool

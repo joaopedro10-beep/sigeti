@@ -6,42 +6,42 @@ class Message
 {
     private const KEY = '_flash';
 
-    public static function primary(string $message, string $code = null): void
+    public static function primary(string $message, ?string $code = null): void
     {
         self::set('primary', $message, $code);
     }
 
-    public static function success(string $message, string $code = null): void
+    public static function success(string $message, ?string $code = null): void
     {
         self::set('success', $message, $code);
     }
 
-    public static function warning(string $message, string $code = null): void
+    public static function warning(string $message, ?string $code = null): void
     {
         self::set('warning', $message, $code);
     }
 
-    public static function error(string $message, string $code = null): void
+    public static function error(string $message, ?string $code = null): void
     {
         self::set('danger', $message, $code);
     }
 
-    public static function dark(string $message, string $code = null): void
+    public static function dark(string $message, ?string $code = null): void
     {
         self::set('dark', $message, $code);
     }
 
-    public static function secondary(string $message, string $code = null): void
+    public static function secondary(string $message, ?string $code = null): void
     {
         self::set('secondary', $message, $code);
     }
 
-    public static function light(string $message, string $code = null): void
+    public static function light(string $message, ?string $code = null): void
     {
         self::set('light', $message, $code);
     }
 
-    public static function info(string $message, string $code = null): void
+    public static function info(string $message, ?string $code = null): void
     {
         self::set('info', $message, $code);
     }

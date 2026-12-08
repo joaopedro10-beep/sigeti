@@ -3,7 +3,7 @@
 use CoffeeCode\Router\Router;
 
 $router = new Router(APP_URL,"@");
-$router->namespace("app\controllers");
+$router->namespace("App\Controllers");
 /*
 |--------------------------------------------------------------------------
 | Rotas da Web

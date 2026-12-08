@@ -29,11 +29,7 @@ function csrf_verify(?string $token): bool
         return false;
     }
 
-    $valid = hash_equals($_SESSION['_csrf'], $token);
-
-    if ($valid) {
-        unset($_SESSION['_csrf']);
-    }
-
-    return $valid;
+    // Token por sessão (não de uso único): várias abas/formulários abertos continuam válidos.
+    // Ele é renovado no login e no logout (troca de privilégio), junto com o ID da sessão.
+    return hash_equals($_SESSION['_csrf'], $token);
 }

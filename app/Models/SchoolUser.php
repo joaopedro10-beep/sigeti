@@ -76,12 +76,12 @@ class SchoolUser extends AbstractModel
 
     public function school(): ?School
     {
-        return School::find($this->getSchoolId());
+        return School::findCached($this->getSchoolId());
     }
 
     public function user(): ?User
     {
-        return User::find($this->getUserId());
+        return User::findCached($this->getUserId());
     }
 
     public function findBySchoolAndId(int $schoolId, int $userId): ?self

@@ -26,11 +26,15 @@ class TicketController extends Controller
     {
         $filter = $this->ticketStatusFilter($data, "/professor/chamados");
 
-        $tickets = (new Ticket())
-            ->ticketsOrderedByStatusPriorityAndOpeningDateByUser((int)Auth::user()->id, $filter["status"]);
+        $listPath = "/professor/chamados" . (!empty($data["status"]) ? "/" . $data["status"] : "");
         $schools = SchoolUser::linksByUser(Auth::user()->id);
+
         echo $this->view->render("teacher/ticket/index", [
-            "tickets" => $tickets,
+            // Professor vê apenas os chamados que ele abriu
+            ...$this->paginatedTickets(
+                ["status" => $filter["status"], "opened_by" => (int)Auth::user()->id],
+                $listPath
+            ),
             "schools" => $schools,
             ...$filter["view"],
         ]);

@@ -375,6 +375,91 @@ class Ticket extends AbstractModel
         ][$slug ?? ""] ?? null;
     }
 
+    /**
+     * Listagem paginada de chamados.
+     *
+     * @param array{status?: ?string, opened_by?: ?int, search?: ?string} $filters
+     *   search: número do chamado (ex.: "12" ou "#12"), título, escola ou nome do solicitante
+     * @return Ticket[]
+     */
+    public function paginatedList(array $filters, int $limit, int $offset): array
+    {
+        [$where, $params] = $this->listFilters($filters);
+
+        // ORDER BY FIELD + desempate por id: ordem estável entre as páginas
+        $sql = "SELECT t.* FROM {$this->table} t
+                LEFT JOIN users u ON u.id = t.opened_by
+                LEFT JOIN schools s ON s.id = t.school_id
+                WHERE {$where}
+                ORDER BY FIELD(t.status, 'aberto', 'em_andamento', 'aguardando', 'resolvido', 'finalizado', 'arquivado'),
+                         FIELD(t.priority, 'alta', 'media', 'baixa'),
+                         t.opened_at DESC, t.id DESC
+                LIMIT :limit OFFSET :offset";
+
+        $statement = $this->connection->prepare($sql);
+        foreach ($params as $name => $value) {
+            $statement->bindValue($name, $value, is_int($value) ? \PDO::PARAM_INT : \PDO::PARAM_STR);
+        }
+        $statement->bindValue("limit", max(1, $limit), \PDO::PARAM_INT);
+        $statement->bindValue("offset", max(0, $offset), \PDO::PARAM_INT);
+        $statement->execute();
+
+        return array_map(fn($row) => static::hydrate($row), $statement->fetchAll(\PDO::FETCH_ASSOC));
+    }
+
+    /** Total de chamados com os mesmos filtros de paginatedList(). */
+    public function countList(array $filters): int
+    {
+        [$where, $params] = $this->listFilters($filters);
+
+        $statement = $this->connection->prepare(
+            "SELECT COUNT(*) FROM {$this->table} t
+             LEFT JOIN users u ON u.id = t.opened_by
+             LEFT JOIN schools s ON s.id = t.school_id
+             WHERE {$where}"
+        );
+        foreach ($params as $name => $value) {
+            $statement->bindValue($name, $value, is_int($value) ? \PDO::PARAM_INT : \PDO::PARAM_STR);
+        }
+        $statement->execute();
+
+        return (int)$statement->fetchColumn();
+    }
+
+    /** @return array{0: string, 1: array<string, int|string>} cláusula WHERE e parâmetros */
+    private function listFilters(array $filters): array
+    {
+        $where = ["t.deleted_at IS NULL"];
+        $params = [];
+
+        if (!empty($filters["status"])) {
+            $where[] = "t.status = :status";
+            $params["status"] = $filters["status"];
+        }
+
+        if (!empty($filters["opened_by"])) {
+            $where[] = "t.opened_by = :opened_by";
+            $params["opened_by"] = (int)$filters["opened_by"];
+        }
+
+        $search = trim((string)($filters["search"] ?? ""));
+        if ($search !== "") {
+            // Escapa os curingas do LIKE para buscar o texto literal
+            $like = "%" . addcslashes($search, "\\%_") . "%";
+            $conditions = ["t.title LIKE :q1", "s.name LIKE :q2", "u.name LIKE :q3"];
+            $params += ["q1" => $like, "q2" => $like, "q3" => $like];
+
+            if (preg_match('/^#?(\d{1,10})$/', $search, $match)) {
+                $conditions[] = "t.id = :search_id";
+                $params["search_id"] = (int)$match[1];
+            }
+
+            $where[] = "(" . implode(" OR ", $conditions) . ")";
+        }
+
+        return [implode(" AND ", $where), $params];
+    }
+
     public function ticketsOrderedByStatusPriorityAndOpeningDate(?string $status = null): array
     {
         $sql = "SELECT * FROM {$this->table}

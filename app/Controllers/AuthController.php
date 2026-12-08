@@ -5,14 +5,21 @@ namespace App\Controllers;
 use App\Core\Auth;
 use App\Core\Controller;
 use App\Core\Email;
+use App\Core\Log;
 use App\Core\LoginThrottle;
 use App\Core\Message;
+use App\Core\RateLimiter;
 use App\Core\Session;
 use App\Models\Role\Role;
 use App\Models\User;
 
 class AuthController extends Controller
 {
+    /** Pedidos de "esqueci minha senha": por e-mail (e-mails enviados) e por IP (pedidos), por janela */
+    private const RESET_LIMIT_PER_EMAIL = 3;
+    private const RESET_LIMIT_PER_IP = 10;
+    private const RESET_WINDOW_SECONDS = 3600; // 1 hora
+
     public function __construct()
     {
         parent::__construct("App");
@@ -225,7 +232,29 @@ class AuthController extends Controller
             return;
         }
 
-        $user = User::findByEmail($data['email']);
+        $email = mb_strtolower(trim((string)$data['email']));
+        $ipKey = "reset-ip|" . ($_SERVER["REMOTE_ADDR"] ?? "cli");
+        $emailKey = "reset-email|" . $email;
+
+        // Limite por IP: a mensagem não revela nada sobre o e-mail, então pode ser explícita
+        if (RateLimiter::tooManyAttempts($ipKey, self::RESET_LIMIT_PER_IP, self::RESET_WINDOW_SECONDS)) {
+            $minutes = (int)ceil(RateLimiter::availableIn($ipKey, self::RESET_WINDOW_SECONDS) / 60);
+            Message::error("Muitas solicitações de redefinição. Tente novamente em {$minutes} minuto(s).");
+            redirect("/redefinir-senha");
+            return;
+        }
+        RateLimiter::hit($ipKey, self::RESET_WINDOW_SECONDS);
+
+        // Limite por e-mail: ao ser atingido, nada é enviado, mas a resposta é a mesma
+        // (evita "bombardear" a caixa de alguém sem revelar se o endereço existe).
+        $emailLimited = RateLimiter::tooManyAttempts($emailKey, self::RESET_LIMIT_PER_EMAIL, self::RESET_WINDOW_SECONDS);
+        if ($emailLimited) {
+            Log::warning("Limite de e-mails de redefinição atingido para um endereço (hash " . substr(hash("sha256", $email), 0, 12) . ")");
+        } else {
+            RateLimiter::hit($emailKey, self::RESET_WINDOW_SECONDS);
+        }
+
+        $user = $emailLimited ? null : User::findByEmail($email);
 
         // A resposta é sempre a mesma, exista ou não o e-mail, para não revelar
         // quais endereços estão cadastrados no sistema.

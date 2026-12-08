@@ -7,8 +7,6 @@ namespace App\Core;
  *
  * - Por e-mail + IP: LIMIT_PER_ACCOUNT falhas na janela bloqueiam aquela combinação.
  * - Por IP: LIMIT_PER_IP falhas na janela bloqueiam o IP (tentativas em várias contas).
- *
- * Os contadores ficam em storage/throttle (um arquivo por chave, nome = hash).
  */
 class LoginThrottle
 {
@@ -22,31 +20,25 @@ class LoginThrottle
         $locked = 0;
 
         foreach (self::keys($email) as $key => $limit) {
-            $entry = self::read($key);
-            if ($entry["count"] >= $limit) {
-                $locked = max($locked, $entry["start"] + self::WINDOW_SECONDS - time());
+            if (RateLimiter::tooManyAttempts($key, $limit, self::WINDOW_SECONDS)) {
+                $locked = max($locked, RateLimiter::availableIn($key, self::WINDOW_SECONDS));
             }
         }
 
-        return max(0, $locked);
+        return $locked;
     }
 
     public static function registerFailure(string $email): void
     {
         foreach (array_keys(self::keys($email)) as $key) {
-            $entry = self::read($key);
-            $entry["count"]++;
-            self::write($key, $entry);
+            RateLimiter::hit($key, self::WINDOW_SECONDS);
         }
     }
 
     /** Login bem-sucedido zera o contador da conta (o do IP expira sozinho). */
     public static function clear(string $email): void
     {
-        $file = self::file(array_key_first(self::keys($email)));
-        if (is_file($file)) {
-            @unlink($file);
-        }
+        RateLimiter::clear(array_key_first(self::keys($email)));
     }
 
     /** @return array<string,int> chave => limite */
@@ -59,35 +51,5 @@ class LoginThrottle
             "account|{$email}|{$ip}" => self::LIMIT_PER_ACCOUNT,
             "ip|{$ip}" => self::LIMIT_PER_IP,
         ];
-    }
-
-    /** @return array{count:int,start:int} */
-    private static function read(string $key): array
-    {
-        $file = self::file($key);
-        $data = is_file($file) ? json_decode((string)@file_get_contents($file), true) : null;
-
-        // Janela expirada (ou arquivo inexistente/corrompido): começa de novo
-        if (!is_array($data) || !isset($data["count"], $data["start"])
-            || $data["start"] + self::WINDOW_SECONDS <= time()) {
-            return ["count" => 0, "start" => time()];
-        }
-
-        return ["count" => (int)$data["count"], "start" => (int)$data["start"]];
-    }
-
-    private static function write(string $key, array $entry): void
-    {
-        $file = self::file($key);
-        $dir = dirname($file);
-        if (!is_dir($dir)) {
-            @mkdir($dir, 0775, true);
-        }
-        @file_put_contents($file, json_encode($entry), LOCK_EX);
-    }
-
-    private static function file(string $key): string
-    {
-        return __DIR__ . "/../../storage/throttle/" . hash("sha256", $key) . ".json";
     }
 }

@@ -32,7 +32,6 @@ $error = $catalog[$errorCode] ?? $catalog[500];
     <link rel="shortcut icon" href="<?= assets_mazer('/assets/compiled/svg/favicon.svg') ?>">
 
     <link rel="stylesheet" href="<?= assets_mazer('/assets/compiled/css/app.css') ?>">
-    <link rel="stylesheet" href="<?= assets_mazer('/assets/extensions/bootstrap-icons/bootstrap-icons.css') ?>">
 </head>
 
 <body>

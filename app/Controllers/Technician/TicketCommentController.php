@@ -15,6 +15,8 @@ class TicketCommentController extends Controller
  public function __construct()
  {
      parent::__construct("App");
+     // Área do técnico: acessa chamados de qualquer usuário, então exige ver todos os chamados
+     Auth::requirePermission(Permission::VIEW_ALL_TICKETS);
      Auth::requirePermission(Permission::COMMENT_TICKET);
  }
     public function index(?array $data):void

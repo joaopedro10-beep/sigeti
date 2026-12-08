@@ -16,7 +16,8 @@ class TicketCommentController extends Controller
     public function __construct()
     {
         parent::__construct("App");
-       Auth::requirePermission(Permission::COMMENT_TICKET);
+        Auth::requirePermission(Permission::VIEW_MY_TICKETS);
+        Auth::requirePermission(Permission::COMMENT_TICKET);
     }
 
     public function index(?array $data): void
@@ -24,7 +25,7 @@ class TicketCommentController extends Controller
         $ticket = Ticket::find((int)$data["ticket_id"]);
         if (!$ticket || $ticket->getOpenedBy() !== Auth::user()->id) {
             Message::warning("Chamado não encontrado ou não existe");
-            redirect("/tecnico/chamados");
+            redirect("/professor/chamados");
             return;
         }
 

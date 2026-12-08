@@ -101,8 +101,6 @@ class AuthController extends Controller
 
     public function logout(?array $data): void
     {
-        $session = new Session();
-
         if (!$data || !csrf_verify($data['_csrf'] ?? null)) {
             Message::error("Token de segurança inválido");
             redirect(Auth::home() ?? "/entrar");
@@ -110,7 +108,7 @@ class AuthController extends Controller
 
         }
 
-        $session->unset("auth");
+        Auth::logout();
         Message::dark("Sua sessão foi encerrada, mas volte logo!");
         redirect("/entrar");
 

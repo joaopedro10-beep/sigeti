@@ -109,7 +109,8 @@
                                                 $currentRole = $user->role();
                                                 $roleIds = array_map(fn($role) => $role->getId(), $roles);
                                                 ?>
-                                                <select name="role_id" id="role" class="form-select" required>
+                                                <select name="role_id" id="role" class="form-select" required
+                                                        <?= $isSelf ? 'disabled title="Você não pode alterar o próprio perfil."' : '' ?>>
                                                     <?php if ($currentRole && !in_array($currentRole->getId(), $roleIds, true)): ?>
                                                         <option value="<?= $currentRole->getId() ?>" selected>
                                                             <?= htmlspecialchars($currentRole->getName()) ?>
@@ -132,7 +133,8 @@
                                             <label for="status" class="form-label">Status</label>
                                             <div class="input-group">
                                                 <span class="input-group-text"><i class="bi bi-toggle-on"></i></span>
-                                                <select name="status" id="status" class="form-select" required>
+                                                <select name="status" id="status" class="form-select" required
+                                                        <?= ($isSelf || !$canToggleStatus) ? 'disabled title="Você não pode alterar este status."' : '' ?>>
                                                     <option value="registrado" <?= $user->getStatus() === \App\Models\User::REGISTERED ? 'selected' : '' ?>>
                                                         Registrado
                                                     </option>

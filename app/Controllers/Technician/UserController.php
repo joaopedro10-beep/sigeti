@@ -76,6 +76,10 @@ class UserController extends Controller
                 $this->validateAssignableRole($roleId)
             );
 
+            if ($newUser->getStatus() !== User::REGISTERED && !Auth::hasPermission(Permission::TOGGLE_USER_STATUS)) {
+                $errors[] = "Você não tem permissão para cadastrar usuários já ativos ou inativos.";
+            }
+
             if ($newUser->isRequester()) {
                 $errors = array_merge($errors, SchoolUser::validateSchoolUserLinks($schoolLinks));
             }
@@ -122,6 +126,8 @@ class UserController extends Controller
             return;
         }
 
+        $this->guardEditableTarget($user);
+
         $userSchools = $user->schoolUserLinks();
         $schools = School::all();
         $roles = $this->assignableRoles();
@@ -131,7 +137,9 @@ class UserController extends Controller
             "userSchools" => $userSchools,
             "schools" => $schools,
             "roles" => $roles,
-            "requesterRoleIds" => $this->requesterRoleIds($roles)
+            "requesterRoleIds" => $this->requesterRoleIds($roles),
+            "isSelf" => $this->isSelf($user),
+            "canToggleStatus" => Auth::hasPermission(Permission::TOGGLE_USER_STATUS)
         ]);
 
         clear_old();
@@ -151,8 +159,42 @@ class UserController extends Controller
             return;
         }
 
+        $this->guardEditableTarget($user);
+
+        $isSelf = $this->isSelf($user);
+        $currentRoleId = $user->getRoleId();
+        $currentStatus = $user->getStatus();
+
+        // O próprio usuário não altera o seu perfil nem o seu status por esta tela.
+        if ($isSelf) {
+            $data["role_id"] = $currentRoleId;
+            $data["status"] = $currentStatus;
+        }
+
         $roleId = (int)($data["role_id"] ?? 0);
+        $status = $data["status"] ?? $currentStatus;
         $schoolLinks = $data["schools"] ?? [];
+
+        $permissionErrors = [];
+
+        if ($status !== $currentStatus && !Auth::hasPermission(Permission::TOGGLE_USER_STATUS)) {
+            $permissionErrors[] = "Você não tem permissão para ativar ou inativar usuários.";
+        }
+
+        if (!empty($data["password"]) && !$isSelf && !Auth::hasPermission(Permission::RESET_USER_PASSWORD)) {
+            $permissionErrors[] = "Você não tem permissão para redefinir a senha de outros usuários.";
+        }
+
+        if ($roleId !== $currentRoleId) {
+            $permissionErrors = array_merge($permissionErrors, $this->validateAssignableRole($roleId));
+        }
+
+        if ($permissionErrors) {
+            foreach ($permissionErrors as $error) {
+                Message::error($error);
+            }
+            redirect("/tecnico/usuarios/editar/" . $user->getId());
+        }
 
         try {
 
@@ -160,7 +202,7 @@ class UserController extends Controller
                 "name" => $data["name"],
                 "email" => $data["email"],
                 "role_id" => $roleId,
-                "status" => $data["status"]
+                "status" => $status
             ]);
 
 
@@ -172,8 +214,7 @@ class UserController extends Controller
             }
             $errors = array_merge(
                 $user->validate($data),
-                $user->validateBusinessRule($user->getId()),
-                $this->validateAssignableRole($roleId)
+                $user->validateBusinessRule($user->getId())
             );
 
             if ($user->isRequester()) {
@@ -206,6 +247,25 @@ class UserController extends Controller
 
         Message::success("Usuário atualizado com sucesso!");
         redirect("/tecnico/usuarios/editar/" . $user->getId());
+    }
+
+    private function isSelf(User $user): bool
+    {
+        return $user->getId() === (int)Auth::user()->id;
+    }
+
+    /**
+     * Usuários de perfil protegido (ex.: Administrador) só podem ser editados
+     * por quem também está em um perfil protegido.
+     */
+    private function guardEditableTarget(User $user): void
+    {
+        $actorRole = Auth::roleId() ? Role::find(Auth::roleId()) : null;
+
+        if ($user->role()?->isProtected() && !$actorRole?->isProtected()) {
+            Message::error("Você não tem permissão para editar este usuário.");
+            redirect("/tecnico/usuarios");
+        }
     }
 
     /**

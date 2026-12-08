@@ -3,6 +3,7 @@
 namespace App\Core;
 
 use App\Models\Role\RolePermission;
+use App\Models\User;
 
 class Auth
 {
@@ -59,7 +60,14 @@ class Auth
     {
         $session = new Session();
         $session->unset('auth');
+        $session->unset('_csrf');
+        // Novo ID de sessão: o ID usado enquanto logado deixa de valer.
+        $session->regenerate();
+        self::$verified = false;
     }
+
+    /** Evita consultar o banco mais de uma vez por requisição. */
+    private static bool $verified = false;
 
     public static function requireLogin(): void
     {
@@ -67,6 +75,33 @@ class Auth
             Message::warning("Você precisa fazer login para continuar.");
             redirect("/entrar");
         }
+
+        self::verifySessionUser();
+    }
+
+    /**
+     * Confere se o usuário da sessão ainda existe e está ativo.
+     * Encerra a sessão de quem foi inativado/excluído e atualiza o perfil se ele mudou.
+     */
+    private static function verifySessionUser(): void
+    {
+        if (self::$verified) {
+            return;
+        }
+
+        $user = User::find((int)self::user()->id);
+
+        if (!$user || $user->getStatus() !== User::ACTIVE || !$user->getRoleId()) {
+            self::logout();
+            Message::warning("Sua sessão foi encerrada. Faça login novamente.");
+            redirect("/entrar");
+        }
+
+        if ($user->getRoleId() !== self::roleId()) {
+            self::user()->role_id = $user->getRoleId();
+        }
+
+        self::$verified = true;
     }
 
     public static function requirePermission(string $permission): void

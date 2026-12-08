@@ -20,10 +20,16 @@ class SchoolController extends Controller
 
     public function index(): void
     {
-        $schools = School::all();
+        $list = $this->paginatedRecords(
+            new School(),
+            ["name", "code", "address"],
+            "name ASC",
+            "/tecnico/escolas"
+        );
 
         echo $this->view->render("technician/school/index", [
-            "schools" => $schools
+            "schools" => $list["items"],
+            ...$list,
         ]);
     }
 

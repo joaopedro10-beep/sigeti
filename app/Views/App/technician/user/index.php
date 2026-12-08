@@ -44,8 +44,10 @@
                         </a>
                     </div>
                     <div class="card-body">
+                        <?= $this->insert('partials/list-search', ['listPath' => $listPath, 'search' => $search, 'placeholder' => 'Buscar por nº, nome, e-mail ou documento', 'label' => 'Buscar usuários']) ?>
+
                         <div class="table-responsive">
-                            <table class="table table-hover" id="table1">
+                            <table class="table table-hover">
                                 <thead>
                                 <tr>
                                     <th>#</th>
@@ -175,14 +177,20 @@
                                     <tr>
                                         <td colspan="8" class="text-center text-muted fst-italic py-4">
                                             <i class="bi bi-inbox-fill me-2"></i>
-                                            Nenhum usuário cadastrado ainda.
-                                            <a href="<?= url('/tecnico/usuarios/cadastrar') ?>">Cadastrar o primeiro</a>
+                                            <?php if ($search !== ''): ?>
+                                                Nenhum usuário encontrado para esta busca.
+                                            <?php else: ?>
+                                                Nenhum usuário cadastrado ainda.
+                                                                                            <a href="<?= url('/tecnico/usuarios/cadastrar') ?>">Cadastrar o primeiro</a>
+                                            <?php endif; ?>
                                         </td>
                                     </tr>
                                 <?php endif; ?>
                                 </tbody>
                             </table>
                         </div>
+
+                        <?= $this->insert('partials/list-pagination', ['pagination' => $pagination, 'listPath' => $listPath, 'search' => $search, 'noun' => 'usuários']) ?>
                     </div>
                 </div>
             </section>

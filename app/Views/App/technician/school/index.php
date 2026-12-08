@@ -44,8 +44,10 @@
                         </a>
                     </div>
                     <div class="card-body">
+                        <?= $this->insert('partials/list-search', ['listPath' => $listPath, 'search' => $search, 'placeholder' => 'Buscar por nº, nome, código ou endereço', 'label' => 'Buscar escolas']) ?>
+
                         <div class="table-responsive">
-                            <table class="table table-hover" id="table1">
+                            <table class="table table-hover">
                                 <thead>
                                 <tr>
                                     <th>#</th>
@@ -135,14 +137,20 @@
                                     <tr>
                                         <td colspan="5" class="text-center text-muted fst-italic py-4">
                                             <i class="bi bi-inbox-fill me-2"></i>
-                                            Nenhuma escola cadastrada ainda.
-                                            <a href="<?= url('/tecnico/escolas/cadastrar') ?>">Cadastrar a primeira</a>
+                                            <?php if ($search !== ''): ?>
+                                                Nenhuma escola encontrada para esta busca.
+                                            <?php else: ?>
+                                                Nenhuma escola cadastrada ainda.
+                                                                                            <a href="<?= url('/tecnico/escolas/cadastrar') ?>">Cadastrar a primeira</a>
+                                            <?php endif; ?>
                                         </td>
                                     </tr>
                                 <?php endif; ?>
                                 </tbody>
                             </table>
                         </div>
+
+                        <?= $this->insert('partials/list-pagination', ['pagination' => $pagination, 'listPath' => $listPath, 'search' => $search, 'noun' => 'escolas']) ?>
                     </div>
                 </div>
             </section>

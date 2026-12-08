@@ -44,7 +44,7 @@
                         </a>
                     </div>
                     <div class="card-body">
-                        <?= $this->insert('partials/ticket-search', ['listPath' => $listPath, 'search' => $search]) ?>
+                        <?= $this->insert('partials/list-search', ['listPath' => $listPath, 'search' => $search, 'placeholder' => 'Buscar por nº, título, escola ou solicitante', 'label' => 'Buscar chamados']) ?>
 
                         <div class="table-responsive">
                             <table class="table table-hover">
@@ -142,7 +142,7 @@
                             </table>
                         </div>
 
-                        <?= $this->insert('partials/ticket-pagination', ['pagination' => $pagination, 'listPath' => $listPath, 'search' => $search]) ?>
+                        <?= $this->insert('partials/list-pagination', ['pagination' => $pagination, 'listPath' => $listPath, 'search' => $search, 'noun' => 'chamados']) ?>
                     </div>
                 </div>
             </section>

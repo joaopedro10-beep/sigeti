@@ -1,9 +1,12 @@
 <?php
 /**
- * Busca da listagem de chamados (GET ?q=). Mantém o filtro de status, que está no caminho da URL.
+ * Campo de busca de uma listagem paginada (GET ?q=).
+ * Filtros que fazem parte do caminho (ex.: status do chamado) são mantidos via $listPath.
  *
  * @var string $listPath
  * @var string $search
+ * @var string $placeholder ex.: "Buscar por nome, e-mail ou documento"
+ * @var string $label       rótulo acessível, ex.: "Buscar usuários"
  */
 ?>
 <form action="<?= $this->e(url($listPath)) ?>" method="get" class="row g-2 mb-3" role="search">
@@ -11,8 +14,8 @@
         <div class="input-group">
             <span class="input-group-text"><i class="bi bi-search"></i></span>
             <input type="search" name="q" class="form-control" maxlength="100"
-                   placeholder="Buscar por nº, título, escola ou solicitante"
-                   aria-label="Buscar chamados"
+                   placeholder="<?= $this->e($placeholder ?? 'Buscar') ?>"
+                   aria-label="<?= $this->e($label ?? 'Buscar') ?>"
                    value="<?= $this->e($search) ?>">
             <button type="submit" class="btn btn-primary">Buscar</button>
         </div>

@@ -98,6 +98,7 @@ class AuthController extends Controller
             "email" => $user->getEmail(),
             "role_id" => $user->getRoleId()
         ]);
+        Auth::touch();
 
         $home = Auth::home();
 

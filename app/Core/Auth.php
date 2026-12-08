@@ -7,10 +7,41 @@ use App\Models\User;
 
 class Auth
 {
+    /** Chave da sessão com o horário (timestamp) da última requisição do usuário logado */
+    private const LAST_ACTIVITY = "_last_activity";
+
+    /** Se a sessão foi encerrada por inatividade nesta requisição */
+    private static bool $expired = false;
+
+    /** Evita regravar a última atividade mais de uma vez por requisição */
+    private static bool $touched = false;
+
     public static function user()
     {
         $session = new Session();
-        return $session->auth ?? null;
+        $user = $session->auth ?? null;
+
+        if (!$user || self::$touched) {
+            return $user;
+        }
+
+        $lastActivity = (int)($_SESSION[self::LAST_ACTIVITY] ?? 0);
+
+        if (time() - $lastActivity > SESSION_IDLE_MINUTES * 60) {
+            self::logout();
+            self::$expired = true;
+            return null;
+        }
+
+        self::touch();
+        return $user;
+    }
+
+    /** Marca agora como a última atividade do usuário logado (também usado no login). */
+    public static function touch(): void
+    {
+        $_SESSION[self::LAST_ACTIVITY] = time();
+        self::$touched = true;
     }
 
     public static function check(): bool
@@ -61,6 +92,8 @@ class Auth
         $session = new Session();
         $session->unset('auth');
         $session->unset('_csrf');
+        $session->unset(self::LAST_ACTIVITY);
+        self::$touched = false;
         // Novo ID de sessão: o ID usado enquanto logado deixa de valer.
         $session->regenerate();
         self::$verified = false;
@@ -72,7 +105,9 @@ class Auth
     public static function requireLogin(): void
     {
         if (!self::check()) {
-            Message::warning("Você precisa fazer login para continuar.");
+            Message::warning(self::$expired
+                ? "Sua sessão expirou por inatividade. Faça login novamente."
+                : "Você precisa fazer login para continuar.");
             redirect("/entrar");
         }
 

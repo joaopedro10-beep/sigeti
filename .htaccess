@@ -1,5 +1,27 @@
 Options All -Indexes
 
+# ---------------------------------------------------------------------------
+# Cabeçalhos de segurança (valem para páginas e assets)
+# ---------------------------------------------------------------------------
+<IfModule mod_headers.c>
+    # Não exibir o sistema dentro de iframe de outro site (clickjacking)
+    Header always set X-Frame-Options "DENY"
+    # CSP moderada: as telas usam scripts/estilos inline, então ela não restringe
+    # scripts; bloqueia iframes externos, plugins, troca do <base> e formulários
+    # enviados para fora do sistema
+    Header always set Content-Security-Policy "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
+    # O navegador não "adivinha" o tipo do arquivo
+    Header always set X-Content-Type-Options "nosniff"
+    # Não envia a URL (que pode conter o token de redefinição de senha) a outros sites
+    Header always set Referrer-Policy "same-origin"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+    # HTTPS obrigatório por 1 ano, só quando o site já é acessado via HTTPS
+    Header always set Strict-Transport-Security "max-age=31536000" "expr=%{HTTPS} == 'on'"
+    # Não revelar a versão do PHP
+    Header always unset X-Powered-By
+    Header unset X-Powered-By
+</IfModule>
+
 RewriteEngine On
 
 # ---------------------------------------------------------------------------

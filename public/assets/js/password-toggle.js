@@ -1,31 +1,21 @@
 document.addEventListener('DOMContentLoaded', function () {
-    const toggle = document.getElementById('togglePassword');
-    const input = document.getElementById('password');
-    const eyeIcon = document.getElementById('eyeIcon');
+    // Liga o botão de mostrar/ocultar a um campo de senha.
+    // Ignora o par quando algum elemento não existe na página
+    // (ex.: o login não tem o campo "confirmar senha").
+    function bindToggle(toggleId, inputId, iconId) {
+        const toggle = document.getElementById(toggleId);
+        const input = document.getElementById(inputId);
+        const icon = document.getElementById(iconId);
 
-    const toggleConfirmPassword = document.getElementById('toggleConfirmPassword');
-    const inputConfirmPassword = document.getElementById('passwordConfirm');
-    const eyeIconConfirmPassword = document.getElementById('eyeIconConfirmPassword');
+        if (!toggle || !input || !icon) return;
 
-    if (!toggle || !input || !eyeIcon) return;
+        toggle.addEventListener('click', function () {
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            icon.className = show ? 'bi bi-eye' : 'bi bi-eye-slash';
+        });
+    }
 
-    toggle.addEventListener('click', function () {
-        if (input.type === 'password') {
-            input.type = 'text';
-            eyeIcon.className = 'bi bi-eye';
-        } else {
-            input.type = 'password';
-            eyeIcon.className = 'bi bi-eye-slash';
-        }
-    });
-
-    toggleConfirmPassword.addEventListener('click', function () {
-        if (inputConfirmPassword.type === 'password') {
-            inputConfirmPassword.type = 'text';
-            eyeIconConfirmPassword.className = 'bi bi-eye';
-        } else {
-            inputConfirmPassword.type = 'password';
-            eyeIconConfirmPassword.className = 'bi bi-eye-slash';
-        }
-    });
+    bindToggle('togglePassword', 'password', 'eyeIcon');
+    bindToggle('toggleConfirmPassword', 'passwordConfirm', 'eyeIconConfirmPassword');
 });

@@ -1,27 +1,35 @@
-var optionsTicketsByMonth = {
-    annotations: {position: "back"},
-    dataLabels: {enabled: false},
-    chart: {
-        type: "bar",
-        height: 300,
-    },
-    fill: {opacity: 1},
-    plotOptions: {},
-    series: [
-        {
-            name: "Chamados",
-            data: window.dashboardData.quantityTicketsByMonth,
+// Só desenha no dashboard: sem o elemento ou sem os dados, não faz nada.
+// A função isolada evita variáveis globais (data, chart...) entre os scripts.
+(function () {
+    if (!document.querySelector("#chart-tickets-month") || !window.dashboardData || !window.dashboardData.quantityTicketsByMonth) {
+        return;
+    }
+
+    var optionsTicketsByMonth = {
+        annotations: {position: "back"},
+        dataLabels: {enabled: false},
+        chart: {
+            type: "bar",
+            height: 300,
         },
-    ],
-    colors: "#435ebe",
-    xaxis: {
-        categories: ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"],
-    },
-}
+        fill: {opacity: 1},
+        plotOptions: {},
+        series: [
+            {
+                name: "Chamados",
+                data: window.dashboardData.quantityTicketsByMonth,
+            },
+        ],
+        colors: "#435ebe",
+        xaxis: {
+            categories: ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"],
+        },
+    }
 
-var chartTicketsMonth = new ApexCharts(
-    document.querySelector("#chart-tickets-month"),
-    optionsTicketsByMonth
-)
+    var chartTicketsMonth = new ApexCharts(
+        document.querySelector("#chart-tickets-month"),
+        optionsTicketsByMonth
+    )
 
-chartTicketsMonth.render()
+    chartTicketsMonth.render();
+})();

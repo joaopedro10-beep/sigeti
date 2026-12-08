@@ -37,6 +37,9 @@ class Ticket extends AbstractModel
 
     protected bool $timestamps = true;
 
+    /** Tamanho máximo da descrição (a coluna TEXT comporta 65.535 bytes) */
+    public const DESCRIPTION_MAX = 5000;
+
     public const OPEN = "aberto";
     public const IN_PROGRESS = "em_andamento";
 
@@ -97,7 +100,7 @@ class Ticket extends AbstractModel
     public function setTitle(string $title): void
     {
         $title = trim(strip_tags($title));
-        if (strlen($title) < 10) {
+        if (mb_strlen($title) < 10) {
             throw new \InvalidArgumentException("O titulo deve ter pelo menos 10 caracteres!");
         }
         if (mb_strlen($title) > 150) {
@@ -116,8 +119,11 @@ class Ticket extends AbstractModel
     public function setDescription(string $description): void
     {
         $description = trim(strip_tags($description));
-        if (strlen($description) < 30) {
+        if (mb_strlen($description) < 30) {
             throw new \InvalidArgumentException("A descrição deve ter pelo menos 30 caracteres!");
+        }
+        if (mb_strlen($description) > self::DESCRIPTION_MAX) {
+            throw new \InvalidArgumentException("A descrição deve ter no máximo " . self::DESCRIPTION_MAX . " caracteres!");
         }
         $this->attributes["description"] = $description;
     }
@@ -460,14 +466,14 @@ class Ticket extends AbstractModel
         return [implode(" AND ", $where), $params];
     }
 
-    public function ticketsOrderedByStatusPriorityAndOpeningDate(?string $status = null): array
+    public function ticketsOrderedByStatusPriorityAndOpeningDate(?string $status = null, ?int $limit = null): array
     {
         $sql = "SELECT * FROM {$this->table}
         WHERE deleted_at IS NULL" . ($status ? " AND status = :status" : "") . "
         ORDER BY FIELD(status, 'aberto', 'em_andamento', 'aguardando','resolvido', 'finalizado', 'arquivado'),
         FIELD(priority, 'alta', 'media', 'baixa'),
         opened_at DESC
-        ";
+        " . ($limit ? " LIMIT " . max(1, $limit) : "");
 
         $statement = $this->connection->prepare($sql);
         $statement->execute($status ? ["status" => $status] : []);
@@ -475,7 +481,7 @@ class Ticket extends AbstractModel
         return array_map(fn($row) => static::hydrate($row), $statement->fetchAll(\PDO::FETCH_ASSOC));
     }
 
-    public function ticketsOrderedByStatusPriorityAndOpeningDateByUser(int $userId, ?string $status = null): array
+    public function ticketsOrderedByStatusPriorityAndOpeningDateByUser(int $userId, ?string $status = null, ?int $limit = null): array
     {
         $sql = "SELECT * FROM {$this->table}
         WHERE opened_by = :opened_by AND deleted_at IS NULL" . ($status ? " AND status = :status" : "") . "
@@ -483,7 +489,7 @@ class Ticket extends AbstractModel
         FIELD(status, 'aberto', 'em_andamento', 'aguardando','resolvido', 'finalizado', 'arquivado'),
         FIELD(priority, 'alta', 'media', 'baixa'),
         opened_at ASC
-        ";
+        " . ($limit ? " LIMIT " . max(1, $limit) : "");
 
         $params = ["opened_by" => $userId];
         if ($status) {

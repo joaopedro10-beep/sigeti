@@ -35,7 +35,8 @@ class DashboardController extends Controller
         $year = in_array($year, $availableYears, true) ? $year : $currentYear;
 
         echo $this->view->render("technician/dashboard", [
-            "tickets" => $ticketsModel->ticketsOrderedByStatusPriorityAndOpeningDate(),
+            "tickets" => $ticketsModel->ticketsOrderedByStatusPriorityAndOpeningDate(null, self::DASHBOARD_TICKETS),
+            "dashboardTicketsLimit" => self::DASHBOARD_TICKETS,
             "year" => $year,
             "availableYears" => $availableYears,
             "quantityTicketsByMonth" => $ticketsModel->countTicketsByMonth(null, $year),

@@ -51,7 +51,7 @@
                                     <label for="title" class="form-label">Título</label>
                                     <div class="input-group">
                                         <span class="input-group-text"><i class="bi bi-card-heading"></i></span>
-                                        <input type="text" name="title" id="title"
+                                        <input type="text" name="title" id="title" minlength="10" maxlength="150"
                                                class="form-control"
                                                value="<?= old('title') ?>"
                                                placeholder="Título do chamado (mínimo 10 caracteres)"
@@ -64,7 +64,7 @@
                                     <label for="description" class="form-label">Descrição</label>
                                     <div class="input-group">
                                         <span class="input-group-text"><i class="bi bi-card-text"></i></span>
-                                        <textarea name="description" id="description"
+                                        <textarea name="description" id="description" minlength="30" maxlength="<?= \App\Models\Ticket\Ticket::DESCRIPTION_MAX ?>"
                                                   class="form-control"
                                                   placeholder="Descreva o problema (mínimo 30 caracteres)"
                                                   rows="4" required><?= old('description') ?></textarea>

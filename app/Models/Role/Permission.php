@@ -31,9 +31,9 @@ class Permission extends AbstractModel
     public function setName(string $name): void
     {
         $name = trim(strip_tags($name));
-        if (strlen($name) < 10) {
+        if (mb_strlen($name) < 10) {
             throw new \InvalidArgumentException("O Nome da permissão deve ter ao menos 10 caracteres");
-        } if (strlen($name) > 100) {
+        } if (mb_strlen($name) > 100) {
             throw new \InvalidArgumentException("O Nome da permissão deve ter até 100 caracteres");
         }
 
@@ -47,7 +47,7 @@ class Permission extends AbstractModel
     public function setLabel(string $label): void
     {
         $label = trim(strip_tags($label));
-        if (strlen($label) < 15) {
+        if (mb_strlen($label) < 15) {
             throw new \InvalidArgumentException("O campo Descrição deve ter mais de 15 caracteres!");
         }
         $this->attributes["label"] = $label;
@@ -58,9 +58,9 @@ class Permission extends AbstractModel
     }
     public function setGroupName(string $groupName): void{
         $groupName = trim(strip_tags($groupName));
-        if (strlen($groupName) < 10) {
+        if (mb_strlen($groupName) < 10) {
             throw new \InvalidArgumentException("O Nome do grupo da permissão deve ter ao menos 10 caracteres");
-        } if (strlen($groupName) > 100) {
+        } if (mb_strlen($groupName) > 100) {
             throw new \InvalidArgumentException("O Nome do grupo da permissão deve ter até 100 caracteres");
         }
 

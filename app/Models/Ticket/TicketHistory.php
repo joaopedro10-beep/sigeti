@@ -93,7 +93,7 @@ class TicketHistory extends AbstractModel
         if ($note !== null) {
             $note = trim(strip_tags($note));
 
-            if (strlen($note) > 255) {
+            if (mb_strlen($note) > 255) {
                 throw new \InvalidArgumentException("A observação deve ter no máximo 255 caracteres.");
             }
         }

@@ -33,7 +33,7 @@ class School extends AbstractModel
     {
         $name = trim(strip_tags($name));
 
-        if (strlen($name) < 15) {
+        if (mb_strlen($name) < 15) {
             throw new \InvalidArgumentException("O nome da escola deve ter pelo menos 15 caracteres.");
         }
 
@@ -65,7 +65,7 @@ class School extends AbstractModel
     {
         $address = trim(strip_tags($address));
 
-        if (strlen($address) < 20) {
+        if (mb_strlen($address) < 20) {
             throw new \InvalidArgumentException("O endereço da escola deve ter pelo menos 20 caracteres.");
         }
 

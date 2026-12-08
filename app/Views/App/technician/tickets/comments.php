@@ -146,7 +146,7 @@ $loggedUserId = \App\Core\Auth::user()->id;
                                     $canDelete = \App\Core\Auth::hasPermission(\App\Core\Permission::DELETE_ANY_COMMENT)
                                         || ($isOwn && \App\Core\Auth::hasPermission(\App\Core\Permission::DELETE_OWN_COMMENT));
                                     $userName = htmlspecialchars($commentUser?->getName() ?? '—');
-                                    $initial = strtoupper(substr($commentUser?->getName() ?? '?', 0, 1));
+                                    $initial = mb_strtoupper(mb_substr($commentUser?->getName() ?? '?', 0, 1));
                                     $createdAt = $comment->getCreatedAt()
                                             ? date('d/m/Y H:i', strtotime($comment->getCreatedAt()))
                                             : '—';
@@ -166,7 +166,7 @@ $loggedUserId = \App\Core\Auth::user()->id;
                                         text-white fw-bold flex-shrink-0"
                                                          style="width: 28px; height: 28px; font-size: 13px;
                                                                  background: <?= $avatarColor ?>;">
-                                                        <?= $initial ?>
+                                                        <?= $this->e($initial) ?>
                                                     </div>
                                                 <?php endif; ?>
 
@@ -190,7 +190,7 @@ $loggedUserId = \App\Core\Auth::user()->id;
                                         text-white fw-bold flex-shrink-0"
                                                          style="width: 28px; height: 28px; font-size: 13px;
                                                                  background: <?= $avatarColor ?>;">
-                                                        <?= $initial ?>
+                                                        <?= $this->e($initial) ?>
                                                     </div>
                                                 <?php endif; ?>
                                             </div>
@@ -277,7 +277,7 @@ $loggedUserId = \App\Core\Auth::user()->id;
                                         <span class="input-group-text">
                                             <i class="bi bi-chat-text-fill"></i>
                                         </span>
-                                        <textarea name="comment" id="comment"
+                                        <textarea name="comment" id="comment" minlength="20" maxlength="<?= \App\Models\Ticket\TicketComment::COMMENT_MAX ?>"
                                                   class="form-control"
                                                   placeholder="Digite seu comentário (mínimo 20 caracteres)"
                                                   rows="4" required><?= old('comment') ?></textarea>

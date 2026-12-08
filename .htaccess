@@ -1,7 +1,29 @@
-RewriteEngine On
 Options All -Indexes
 
-RewriteCond %{SCRIPT_FILENAME} !-f
-RewriteCond %{SCRIPT_FILENAME} !-d
+RewriteEngine On
 
+# ---------------------------------------------------------------------------
+# Proteção de arquivos sensíveis
+# A raiz do projeto é a raiz pública do site, então tudo que não for asset
+# ou o front controller (index.php) precisa ser bloqueado aqui.
+# Respondemos 404 (e não 403) para não revelar que o recurso existe.
+# ---------------------------------------------------------------------------
+
+# Arquivos e pastas ocultos: .env, .git, .idea, .gitignore, .env.example...
+RewriteRule (^|/)\. - [R=404,L]
+
+# Código-fonte, configuração, sessões, uploads e dependências
+RewriteRule ^(app|config|routes|storage|vendor)(/|$) - [R=404,L]
+
+# Manifestos do Composer
+RewriteRule ^composer\.(json|lock)$ - [R=404,L]
+
+# Nenhum script PHP pode ser executado diretamente nas pastas de assets
+RewriteRule ^(public|resources)/.*\.php$ - [R=404,L]
+
+# ---------------------------------------------------------------------------
+# Front controller: o que não for arquivo ou pasta existente vai para o router
+# ---------------------------------------------------------------------------
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^(.*)$ index.php?route=/$1 [L,QSA]

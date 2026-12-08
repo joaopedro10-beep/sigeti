@@ -44,8 +44,10 @@
                         </a>
                     </div>
                     <div class="card-body">
+                        <?= $this->insert('partials/list-search', ['listPath' => $listPath, 'search' => $search, 'placeholder' => 'Buscar por nº, nome ou descrição', 'label' => 'Buscar categorias']) ?>
+
                         <div class="table-responsive">
-                            <table class="table table-hover" id="table1">
+                            <table class="table table-hover">
                                 <thead>
                                 <tr>
                                     <th>#</th>
@@ -136,14 +138,20 @@
                                     <tr>
                                         <td colspan="5" class="text-center text-muted fst-italic py-4">
                                             <i class="bi bi-inbox-fill me-2"></i>
-                                            Nenhuma categoria cadastrada ainda.
-                                            <a href="<?= url('/tecnico/categorias/cadastrar') ?>">Criar a primeira</a>
+                                            <?php if ($search !== ''): ?>
+                                                Nenhuma categoria encontrada para esta busca.
+                                            <?php else: ?>
+                                                Nenhuma categoria cadastrada ainda.
+                                                                                            <a href="<?= url('/tecnico/categorias/cadastrar') ?>">Criar a primeira</a>
+                                            <?php endif; ?>
                                         </td>
                                     </tr>
                                 <?php endif; ?>
                                 </tbody>
                             </table>
                         </div>
+
+                        <?= $this->insert('partials/list-pagination', ['pagination' => $pagination, 'listPath' => $listPath, 'search' => $search, 'noun' => 'categorias']) ?>
                     </div>
                 </div>
             </section>

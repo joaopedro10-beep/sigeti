@@ -57,11 +57,15 @@ class Pagination
         return ($this->page - 1) * $this->perPage;
     }
 
-    /** Ex.: "Mostrando 16 a 30 de 52 chamados" */
+    /** Ex.: "Mostrando 16 a 30 de 52 chamados" / "1 resultado" */
     public function summary(string $noun = "registros"): string
     {
         if ($this->total === 0) {
-            return "Nenhum {$noun} encontrado";
+            return "Nenhum resultado";
+        }
+
+        if ($this->total === 1) {
+            return "1 resultado";
         }
 
         $from = $this->offset() + 1;

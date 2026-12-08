@@ -60,7 +60,7 @@ abstract class Controller
      */
     protected function paginatedTickets(array $filters, string $listPath): array
     {
-        $search = mb_substr(trim((string)filter_input(INPUT_GET, "q")), 0, 100);
+        $search = self::searchTerm();
         $filters["search"] = $search;
 
         $ticketModel = new \App\Models\Ticket\Ticket();
@@ -72,6 +72,34 @@ abstract class Controller
             "search" => $search,
             "listPath" => $listPath,
         ];
+    }
+
+    /** Registros por página nas listagens de cadastros */
+    protected const RECORDS_PER_PAGE = 15;
+
+    /**
+     * Listagem paginada de um cadastro (busca ?q=, página ?page=).
+     *
+     * @param string[] $columns colunas pesquisadas
+     * @return array variáveis para a view: items, pagination, search, listPath
+     */
+    protected function paginatedRecords(AbstractModel $model, array $columns, string $orderBy, string $listPath): array
+    {
+        $search = self::searchTerm();
+        $pagination = Pagination::fromRequest($model->searchCount($columns, $search), static::RECORDS_PER_PAGE);
+
+        return [
+            "items" => $model->searchPaginated($columns, $search, $orderBy, $pagination->limit(), $pagination->offset()),
+            "pagination" => $pagination,
+            "search" => $search,
+            "listPath" => $listPath,
+        ];
+    }
+
+    /** Termo de busca de ?q= (aparado, até 100 caracteres). */
+    protected static function searchTerm(): string
+    {
+        return mb_substr(trim((string)filter_input(INPUT_GET, "q")), 0, 100);
     }
 
     protected function validateCsrfToken(?array $data, string $route): void

@@ -495,6 +495,81 @@ abstract class AbstractModel
         return (new \DateTimeImmutable('now', new \DateTimeZone(APP_TIMEZONE)))->format('Y-m-d H:i:s');
     }
 
+    /**
+     * Página de registros com busca textual (LIKE) em várias colunas.
+     *
+     * @param string[] $columns colunas pesquisadas (definidas no código, nunca vindas do usuário)
+     * @param string   $orderBy cláusula ORDER BY (definida no código, nunca vinda do usuário)
+     */
+    public function searchPaginated(array $columns, string $search, string $orderBy, int $limit, int $offset): array
+    {
+        [$where, $params] = $this->searchWhere($columns, $search);
+
+        $statement = $this->connection->prepare(
+            "SELECT * FROM {$this->table} WHERE {$where} ORDER BY {$orderBy}, {$this->primaryKey} DESC LIMIT :limit OFFSET :offset"
+        );
+        foreach ($params as $name => $value) {
+            $statement->bindValue($name, $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
+        }
+        $statement->bindValue("limit", max(1, $limit), PDO::PARAM_INT);
+        $statement->bindValue("offset", max(0, $offset), PDO::PARAM_INT);
+
+        try {
+            $statement->execute();
+        } catch (\PDOException $PDOException) {
+            throw DatabaseException::from("Erro na busca paginada na tabela {$this->table}", $PDOException);
+        }
+
+        return array_map(fn($row) => static::hydrate($row), $statement->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    /** Total de registros da mesma busca de searchPaginated(). */
+    public function searchCount(array $columns, string $search): int
+    {
+        [$where, $params] = $this->searchWhere($columns, $search);
+
+        $statement = $this->connection->prepare("SELECT COUNT(*) FROM {$this->table} WHERE {$where}");
+        foreach ($params as $name => $value) {
+            $statement->bindValue($name, $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
+        }
+
+        try {
+            $statement->execute();
+        } catch (\PDOException $PDOException) {
+            throw DatabaseException::from("Erro ao contar a busca na tabela {$this->table}", $PDOException);
+        }
+
+        return (int)$statement->fetchColumn();
+    }
+
+    /** @return array{0: string, 1: array<string, int|string>} */
+    private function searchWhere(array $columns, string $search): array
+    {
+        $where = [$this->softDelete ? "deleted_at IS NULL" : "1 = 1"];
+        $params = [];
+        $search = trim($search);
+
+        if ($search !== "" && $columns) {
+            // Escapa os curingas do LIKE para buscar o texto literal
+            $like = "%" . addcslashes($search, "\\%_") . "%";
+            $conditions = [];
+            foreach (array_values($columns) as $i => $column) {
+                $conditions[] = "{$column} LIKE :search{$i}";
+                $params["search{$i}"] = $like;
+            }
+
+            // Número puro (ou "#12") também busca pelo ID
+            if (preg_match('/^#?(\d{1,10})$/', $search, $match)) {
+                $conditions[] = "{$this->primaryKey} = :search_id";
+                $params["search_id"] = (int)$match[1];
+            }
+
+            $where[] = "(" . implode(" OR ", $conditions) . ")";
+        }
+
+        return [implode(" AND ", $where), $params];
+    }
+
     protected function applySoftDeleteFilter(string &$sql): void
     {
         if (!$this->softDelete) {

@@ -24,13 +24,16 @@ class UserController extends Controller
 
     public function index(): void
     {
-        $users = (new User())
-            ->orderBy("name")
-            ->orderBy("created_at", "DESC")
-            ->get();
+        $list = $this->paginatedRecords(
+            new User(),
+            ["name", "email", "document"],
+            "name ASC, created_at DESC",
+            "/tecnico/usuarios"
+        );
 
         echo $this->view->render("technician/user/index", [
-            "users" => $users
+            "users" => $list["items"],
+            ...$list,
         ]);
 
         clear_old();

@@ -19,9 +19,16 @@ class CategoryController extends Controller
 
     public function index(): void
     {
-        $categories = Category::all();
+        $list = $this->paginatedRecords(
+            new Category(),
+            ["name", "description"],
+            "name ASC",
+            "/tecnico/categorias"
+        );
+
         echo $this->view->render("technician/category/index", [
-            "categories" => $categories
+            "categories" => $list["items"],
+            ...$list,
         ]);
     }
 

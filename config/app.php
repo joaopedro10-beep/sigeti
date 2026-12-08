@@ -13,6 +13,9 @@ define("APP_TIMEZONE", $_ENV['APP_TIMEZONE'] ?? "America/Sao_Paulo");
 // Perfil (roles.id) atribuído a quem se cadastra pela tela pública. Padrão: 4 = Solicitante.
 define("DEFAULT_ROLE_ID", (int)($_ENV['DEFAULT_ROLE_ID'] ?? 4));
 
+// Quantidade máxima de anexos por chamado
+define("TICKET_MAX_ATTACHMENTS", (int)($_ENV['TICKET_MAX_ATTACHMENTS'] ?? 5));
+
 define("DB_CONNECTION", $_ENV['DB_CONNECTION'] ?? "yourdbsql");
 define("DB_HOST", $_ENV['DB_HOST'] ?? "yourhost.com");
 define("DB_PORT", $_ENV['DB_PORT'] ?? "9999");

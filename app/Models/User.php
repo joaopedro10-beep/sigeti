@@ -30,8 +30,8 @@ class User extends AbstractModel
     public const RESET_TOKEN_TTL_HOURS = 2;
 
     /** bcrypt (PASSWORD_DEFAULT) considera apenas os primeiros 72 bytes. */
-    private const PASSWORD_MIN = 8;
-    private const PASSWORD_MAX = 72;
+    public const PASSWORD_MIN = 8;
+    public const PASSWORD_MAX = 72;
 
     protected array $required = [
         "name" => "O campo NOME é obrigatório.",
@@ -506,5 +506,19 @@ class User extends AbstractModel
         }
 
         return $recentRegisteredUsers;
+    }
+
+    /** Quantidade de chamados não encerrados em que o usuário é o responsável. */
+    public function countOpenAssignedTickets(): int
+    {
+        $closed = implode(",", array_map(fn($s) => $this->connection->quote($s), Ticket::CLOSED_STATUSES));
+
+        $statement = $this->connection->prepare(
+            "SELECT COUNT(*) FROM tickets
+             WHERE assigned_to = :id AND deleted_at IS NULL AND status NOT IN ({$closed})"
+        );
+        $statement->execute(["id" => $this->getId()]);
+
+        return (int)$statement->fetchColumn();
     }
 }

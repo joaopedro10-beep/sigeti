@@ -90,4 +90,33 @@ class TicketCommentController extends Controller
         Message::success("Comentário adicionado com sucesso.");
         redirect("/tecnico/chamados/{$ticketId}/comentarios");
     }
+
+    public function destroy(?array $data): void
+    {
+        $ticketId = (int)($data["ticket_id"] ?? 0);
+        $backTo = "/tecnico/chamados/{$ticketId}/comentarios";
+        $this->validateCsrfToken($data, $backTo);
+
+        $comment = TicketComment::find((int)($data["id"] ?? 0));
+
+        // O comentário precisa existir e pertencer ao chamado da URL
+        if (!$comment || $comment->getTicketId() !== $ticketId) {
+            Message::warning("Comentário não encontrado.");
+            redirect($backTo);
+        }
+
+        $isOwn = $comment->getUserId() === (int)Auth::user()->id;
+        $canDelete = Auth::hasPermission(Permission::DELETE_ANY_COMMENT)
+            || ($isOwn && Auth::hasPermission(Permission::DELETE_OWN_COMMENT));
+
+        if (!$canDelete) {
+            Message::error("Você não tem permissão para excluir este comentário.");
+            redirect($backTo);
+        }
+
+        $comment->delete();
+
+        Message::success("Comentário excluído com sucesso.");
+        redirect($backTo);
+    }
 }

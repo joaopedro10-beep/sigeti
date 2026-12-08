@@ -22,13 +22,15 @@ class TicketController extends Controller
         Auth::requirePermission(Permission::VIEW_ALL_TICKETS);
     }
 
-    public function index(): void
+    public function index(?array $data = null): void
     {
+        $filter = $this->ticketStatusFilter($data, "/tecnico/chamados");
 
-        $tickets = (new Ticket())->ticketsOrderedByStatusPriorityAndOpeningDate();
+        $tickets = (new Ticket())->ticketsOrderedByStatusPriorityAndOpeningDate($filter["status"]);
 
         echo $this->view->render("technician/tickets/index", [
-            "tickets" => $tickets
+            "tickets" => $tickets,
+            ...$filter["view"],
         ]);
         clear_old();
     }
@@ -235,6 +237,45 @@ class TicketController extends Controller
         }
 
         return $errors;
+    }
+
+    public function destroy(?array $data): void
+    {
+        Auth::requirePermission(Permission::DELETE_TICKET);
+        $this->validateCsrfToken($data, "/tecnico/chamados");
+
+        $ticket = Ticket::find((int)($data["id"] ?? 0));
+        if (!$ticket) {
+            Message::error("Chamado não encontrado ou não existe.");
+            redirect("/tecnico/chamados");
+        }
+
+        $connection = Connection::getInstance();
+
+        try {
+            // Exclusão lógica + registro no histórico (auditoria)
+            $connection->beginTransaction();
+            TicketHistory::register(
+                $ticket->getId(),
+                (int)Auth::user()->id,
+                $ticket->getStatus(),
+                $ticket->getStatus(),
+                "Chamado excluído"
+            );
+            $ticket->delete();
+            $connection->commit();
+
+        } catch (\Throwable $exception) {
+            if ($connection->inTransaction()) {
+                $connection->rollBack();
+            }
+            error_log("[SIGETI] Falha ao excluir chamado #{$ticket->getId()}: " . $exception->getMessage());
+            Message::error("Não foi possível excluir o chamado. Tente novamente.");
+            redirect("/tecnico/chamados");
+        }
+
+        Message::success("Chamado excluído com sucesso!");
+        redirect("/tecnico/chamados");
     }
 
     private function registerHistory(

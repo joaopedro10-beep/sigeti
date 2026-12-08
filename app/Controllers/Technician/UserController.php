@@ -249,6 +249,36 @@ class UserController extends Controller
         redirect("/tecnico/usuarios/editar/" . $user->getId());
     }
 
+    public function destroy(?array $data): void
+    {
+        Auth::requirePermission(Permission::DELETE_USER);
+        $this->validateCsrfToken($data, "/tecnico/usuarios");
+
+        $user = User::find((int)($data["id"] ?? 0));
+        if (!$user) {
+            Message::error("Esse usuário não existe!");
+            redirect("/tecnico/usuarios");
+        }
+
+        if ($this->isSelf($user)) {
+            Message::warning("Você não pode excluir a sua própria conta.");
+            redirect("/tecnico/usuarios");
+        }
+
+        $this->guardEditableTarget($user);
+
+        if ($user->countOpenAssignedTickets() > 0) {
+            Message::warning("Não é possível excluir: o usuário é responsável por chamados em aberto. Reatribua-os antes.");
+            redirect("/tecnico/usuarios");
+        }
+
+        // Exclusão lógica: preserva o histórico de chamados e comentários do usuário.
+        $user->delete();
+
+        Message::success("Usuário excluído com sucesso!");
+        redirect("/tecnico/usuarios");
+    }
+
     private function isSelf(User $user): bool
     {
         return $user->getId() === (int)Auth::user()->id;

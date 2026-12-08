@@ -1,4 +1,4 @@
-<?= $this->layout('technician/app', [
+<?= $this->layout($appLayout ?? 'technician/app', [
         "title" => $title ?? "Técnico | Comentários - " . APP_NAME,
         "menuActive" => "chamados",
         "submenuActive" => "todos",
@@ -143,6 +143,8 @@ $loggedUserId = \App\Core\Auth::user()->id;
                                     <?php
                                     $commentUser = $comment->user();
                                     $isOwn = $comment->getUserId() === $loggedUserId;
+                                    $canDelete = \App\Core\Auth::hasPermission(\App\Core\Permission::DELETE_ANY_COMMENT)
+                                        || ($isOwn && \App\Core\Auth::hasPermission(\App\Core\Permission::DELETE_OWN_COMMENT));
                                     $userName = htmlspecialchars($commentUser?->getName() ?? '—');
                                     $initial = strtoupper(substr($commentUser?->getName() ?? '?', 0, 1));
                                     $createdAt = $comment->getCreatedAt()
@@ -173,6 +175,7 @@ $loggedUserId = \App\Core\Auth::user()->id;
                                                     <i class="bi bi-clock me-1"></i><?= $createdAt ?>
                                                 </small>
 
+                                                <?php if ($canDelete): ?>
                                                 <button type="button"
                                                         class="btn btn-sm btn-outline-danger py-0 px-1 flex-shrink-0"
                                                         style="font-size: 11px; line-height: 1.4;"
@@ -180,6 +183,7 @@ $loggedUserId = \App\Core\Auth::user()->id;
                                                         data-bs-target="#modalExcluirComment<?= $comment->getId() ?>">
                                                     <i class="bi bi-trash-fill"></i>
                                                 </button>
+                                                <?php endif; ?>
 
                                                 <?php if ($isOwn): ?>
                                                     <div class="rounded-circle d-flex align-items-center justify-content-center

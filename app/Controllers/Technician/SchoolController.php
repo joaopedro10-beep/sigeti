@@ -74,7 +74,7 @@ class SchoolController extends Controller
     public function edit(?array $data): void
     {
         Auth::requirePermission(Permission::EDIT_SCHOOL);
-        $school = School::find($data["id"]);
+        $school = School::find((int)($data["id"] ?? 0));
 
         if (!$school) {
             Message::warning("Essa escola não existe!");
@@ -92,7 +92,7 @@ class SchoolController extends Controller
         Auth::requirePermission(Permission::EDIT_SCHOOL);
         $this->validateCsrfToken($data, "/tecnico/escolas/editar/" . $data['id']);
 
-        $school = School::find($data["id"]);
+        $school = School::find((int)($data["id"] ?? 0));
 
         if (!$school) {
             Message::error("Essa escola não existe!");
@@ -130,5 +130,27 @@ class SchoolController extends Controller
 
         Message::success("Escola atualizada com sucesso!");
         redirect("/tecnico/escolas/editar/" . $school->getId());
+    }
+
+    public function destroy(?array $data): void
+    {
+        Auth::requirePermission(Permission::DELETE_SCHOOL);
+        $this->validateCsrfToken($data, "/tecnico/escolas");
+
+        $school = School::find((int)($data["id"] ?? 0));
+        if (!$school) {
+            Message::error("Essa escola não existe!");
+            redirect("/tecnico/escolas");
+        }
+
+        if ($blocker = $school->deletionBlocker()) {
+            Message::warning($blocker);
+            redirect("/tecnico/escolas");
+        }
+
+        $school->delete();
+
+        Message::success("Escola excluída com sucesso!");
+        redirect("/tecnico/escolas");
     }
 }

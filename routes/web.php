@@ -40,6 +40,13 @@ require __DIR__."/teacher.php";
 
 require __DIR__."/admin.php";
 
+/*
+|--------------------------------------------------------------------------
+| Conta do usuário (perfil e segurança) — qualquer perfil autenticado
+|--------------------------------------------------------------------------
+*/
+require __DIR__."/account.php";
+
 
 $router->group(null);
 $router->get("/erro/{errorCode}", "ErrorController@index");

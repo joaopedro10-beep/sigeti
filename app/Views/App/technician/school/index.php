@@ -1,4 +1,4 @@
-<?= $this->layout('technician/app', [
+<?= $this->layout($appLayout ?? 'technician/app', [
     'title' => $title ?? "Técnico | Escolas - " . APP_NAME,
     'menuActive' => 'escolas',
     'submenuActive' => 'todos',
@@ -79,11 +79,13 @@
                                                     <i class="bi bi-pencil-fill"></i> Editar
                                                 </a>
                                                 <!-- Botão que abre o modal -->
+                                                <?php if (\App\Core\Auth::hasPermission(\App\Core\Permission::DELETE_SCHOOL)): ?>
                                                 <button type="button" class="btn btn-sm btn-danger"
                                                         data-bs-toggle="modal"
                                                         data-bs-target="#modalExcluir<?= $school->getId() ?>">
                                                     <i class="bi bi-trash-fill"></i> Excluir
                                                 </button>
+                                                <?php endif; ?>
                                                 <!-- Modal Excluir -->
                                                 <div class="modal fade text-left"
                                                      id="modalExcluir<?= $school->getId() ?>"

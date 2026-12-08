@@ -1,5 +1,5 @@
 <?php
-$errorCode = $errorCode ?? 404;
+$errorCode = (int)($errorCode ?? 404);
 
 $catalog = [
         400 => ["title"=>"Requisição inválida","message"=>"A requisição não pôde ser processada.","icon"=>"bi-exclamation-triangle","color"=>"warning"],
@@ -64,9 +64,13 @@ $error = $catalog[$errorCode] ?? $catalog[500];
                     <?= $error['message'] ?>
                 </p>
 
+                <div class="mx-auto mb-3 text-start" style="max-width: 500px;">
+                    <?= \App\Core\Message::render() ?>
+                </div>
+
                 <div class="d-grid gap-2 d-sm-flex justify-content-sm-center">
 
-                    <a href="<?= url('/entrar') ?>" class="btn btn-<?= $error['color'] ?> px-4">
+                    <a href="<?= url($homeUrl ?? '/entrar') ?>" class="btn btn-<?= $error['color'] ?> px-4">
                         <i class="bi bi-house-door me-2"></i>
                         Ir para o início
                     </a>

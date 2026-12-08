@@ -22,14 +22,17 @@ class TicketController extends Controller
         Auth::requirePermission(Permission::OPEN_TICKET);
     }
 
-    public function index(): void
+    public function index(?array $data = null): void
     {
+        $filter = $this->ticketStatusFilter($data, "/professor/chamados");
+
         $tickets = (new Ticket())
-            ->ticketsOrderedByStatusPriorityAndOpeningDateByUser(Auth::user()->id);
+            ->ticketsOrderedByStatusPriorityAndOpeningDateByUser((int)Auth::user()->id, $filter["status"]);
         $schools = SchoolUser::linksByUser(Auth::user()->id);
         echo $this->view->render("teacher/ticket/index", [
             "tickets" => $tickets,
-             "schools" => $schools
+            "schools" => $schools,
+            ...$filter["view"],
         ]);
         clear_old();
     }

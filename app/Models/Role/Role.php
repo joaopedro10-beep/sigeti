@@ -9,13 +9,10 @@ class Role extends AbstractModel
 {
     protected string $table = "roles";
     protected string $primaryKey = "id";
+    // is_protected não é preenchível pelo formulário: só via setIsProtected() / banco.
     protected array $fillable = [
         "name",
         "description",
-        "is_protected",
-        "created_at",
-        "updated_at",
-        "deleted_at",
     ];
 
     protected array $required = [
@@ -24,7 +21,7 @@ class Role extends AbstractModel
 
     protected bool $timestamps = true;
 
-    protected bool $softDeletes = true;
+    protected bool $softDelete = true;
 
     public function getId(): ?int
     {
@@ -34,10 +31,10 @@ class Role extends AbstractModel
     public function setName(string $name): void
     {
         $name = trim(strip_tags($name));
-        if (strlen($name) < 5) {
+        if (mb_strlen($name) < 5) {
             throw new \InvalidArgumentException("O campo Nome do perfil deve ter pelo menos 5 caracteres");
         }
-        if (strlen($name) > 50){
+        if (mb_strlen($name) > 50){
             throw new \InvalidArgumentException("O campo Nome do perfil deve ter até 50 caracteres");
         }
 
@@ -49,14 +46,21 @@ class Role extends AbstractModel
         return $this->attributes["name"];
     }
 
-    public function setDescription(string $description): void
+    public function setDescription(?string $description): void
     {
-        $description = trim(strip_tags($description));
-        if (strlen($description) < 20 ) {
+        $description = trim(strip_tags((string)$description));
+
+        // Descrição é opcional
+        if ($description === "") {
+            $this->attributes["description"] = null;
+            return;
+        }
+
+        if (mb_strlen($description) < 20 ) {
             throw new \InvalidArgumentException("O campo Descrição deve ter pelo menos 20 caracteres");
         }
-        if (strlen($description) > 100){
-            throw new \InvalidArgumentException("O campo Descrição deve ter até 100 caracteres");
+        if (mb_strlen($description) > 255){
+            throw new \InvalidArgumentException("O campo Descrição deve ter até 255 caracteres");
         }
 
         $this->attributes["description"] = $description;
@@ -121,9 +125,10 @@ class Role extends AbstractModel
 
 
 
-        $sql = "SELECT COUNT(*) AS total 
-                FROM {$this->table} 
-                WHERE name = :name AND id != :ignored_id";
+        // Conta também perfis excluídos: a coluna name é UNIQUE no banco.
+        $sql = "SELECT COUNT(*) AS total
+                FROM {$this->table}
+                WHERE name = :name";
 
         $params = ['name' => $name];
 

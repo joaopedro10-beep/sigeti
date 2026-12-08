@@ -1,4 +1,4 @@
-<?= $this->layout('technician/app', [
+<?= $this->layout($appLayout ?? 'technician/app', [
     "title" => $title ?? "Técnico | Editar Escola - " . APP_NAME,
     "menuActive" => "escolas",
     "submenuActive" => "todos",
@@ -58,7 +58,7 @@
                                         <input type="text" name="name" id="name"
                                                class="form-control"
                                                placeholder="Nome da escola"
-                                               value="<?= old('name', htmlspecialchars($school->getName())) ?>"
+                                               value="<?= old('name', $school->getName()) ?>"
                                                required>
                                     </div>
                                 </div>
@@ -73,7 +73,7 @@
                                         <input type="text" name="code" id="code"
                                                class="form-control"
                                                placeholder="Código da escola (8 caracteres)"
-                                               value="<?= old('code', htmlspecialchars($school->getCode()))?>"
+                                               value="<?= old('code', $school->getCode())?>"
                                                maxlength="8"
                                                required>
                                     </div>
@@ -90,7 +90,7 @@
                                         <input type="text" name="address" id="address"
                                                class="form-control"
                                                placeholder="Endereço completo da escola"
-                                               value="<?= old('address', htmlspecialchars($school->getAddress()))?>"
+                                               value="<?= old('address', $school->getAddress())?>"
                                                required>
                                     </div>
                                 </div>

@@ -91,15 +91,17 @@
                         </a>
 
                         <ul class="submenu ">
+                            <?php if (\App\Core\Auth::hasPermission(\App\Core\Permission::OPEN_TICKET)): ?>
                             <li class="submenu-item <?= ($menuActive ?? '') === 'chamados' && ($submenuActive ?? '') === 'novo' ? 'active' : '' ?>">
                                 <a href="<?= url('/tecnico/chamados/cadastrar') ?>" class="submenu-link">Novo</a>
                             </li>
+                            <?php endif; ?>
 
                             <li class="submenu-item <?= ($menuActive ?? '') === 'chamados' && ($submenuActive ?? '') === 'todos' ? 'active' : '' ?>">
                                 <a href="<?= url('/tecnico/chamados') ?>" class="submenu-link">Todos</a>
                             </li>
 
-                            <li class="submenu-item <?= ($menuActive ?? '') === 'chamados' && ($submenuActive ?? '') === 'abertos' ? 'active' : '' ?>">
+                            <li class="submenu-item <?= ($menuActive ?? '') === 'chamados' && ($submenuActive ?? '') === 'aberto' ? 'active' : '' ?>">
                                 <a href="<?= url('/tecnico/chamados/abertos') ?>" class="submenu-link">Abertos</a>
                             </li>
 
@@ -111,36 +113,30 @@
                                 <a href="<?= url('/tecnico/chamados/aguardando') ?>" class="submenu-link">Aguardando</a>
                             </li>
 
-                            <li class="submenu-item <?= ($menuActive ?? '') === 'chamados' && ($submenuActive ?? '') === 'resolvidos' ? 'active' : '' ?>">
+                            <li class="submenu-item <?= ($menuActive ?? '') === 'chamados' && ($submenuActive ?? '') === 'resolvido' ? 'active' : '' ?>">
                                 <a href="<?= url('/tecnico/chamados/resolvidos') ?>" class="submenu-link">Resolvidos</a>
                             </li>
 
-                            <li class="submenu-item <?= ($menuActive ?? '') === 'chamados' && ($submenuActive ?? '') === 'finalizados' ? 'active' : '' ?>">
+                            <li class="submenu-item <?= ($menuActive ?? '') === 'chamados' && ($submenuActive ?? '') === 'finalizado' ? 'active' : '' ?>">
                                 <a href="<?= url('/tecnico/chamados/finalizados') ?>" class="submenu-link">Finalizados</a>
                             </li>
 
-                            <li class="submenu-item <?= ($menuActive ?? '') === 'chamados' && ($submenuActive ?? '') === 'arquivados' ? 'active' : '' ?>">
+                            <li class="submenu-item <?= ($menuActive ?? '') === 'chamados' && ($submenuActive ?? '') === 'arquivado' ? 'active' : '' ?>">
                                 <a href="<?= url('/tecnico/chamados/arquivados') ?>" class="submenu-link">Arquivados</a>
                             </li>
                         </ul>
                     </li>
 
-                    <li class="sidebar-item  has-sub <?= ($menuActive ?? '') === 'conta' ? 'active' : '' ?>">
-                        <a href="" class='sidebar-link'>
-                            <i class="bi bi-person-fill"></i>
-                            <span>Conta</span>
-                        </a>
+                    <?= $this->insert('partials/menu-management', [
+                        'menuActive' => $menuActive ?? '',
+                        'submenuActive' => $submenuActive ?? '',
+                        'showTickets' => false,
+                    ]) ?>
 
-                        <ul class="submenu ">
-                            <li class="submenu-item <?= ($menuActive ?? '') === 'conta' && ($submenuActive ?? '') === 'perfil' ? 'active' : '' ?>">
-                                <a href="<?= url('/tecnico/perfil') ?>" class="submenu-link">Perfil</a>
-                            </li>
-
-                            <li class="submenu-item <?= ($menuActive ?? '') === 'conta' && ($submenuActive ?? '') === 'seguranca' ? 'active' : '' ?>">
-                                <a href="<?= url('/tecnico/seguranca') ?>" class="submenu-link">Segurança</a>
-                            </li>
-                        </ul>
-                    </li>
+                    <?= $this->insert('partials/menu-account', [
+                        'menuActive' => $menuActive ?? '',
+                        'submenuActive' => $submenuActive ?? '',
+                    ]) ?>
 
                     <li class="sidebar-item">
                         <a href="#" class="sidebar-link" data-bs-toggle="modal" data-bs-target="#default">

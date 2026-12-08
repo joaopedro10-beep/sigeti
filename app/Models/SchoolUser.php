@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Core\AbstractModel;
-use http\Exception\InvalidArgumentException;
 
 class SchoolUser extends AbstractModel
 {
@@ -82,14 +81,14 @@ class SchoolUser extends AbstractModel
 
     public function user(): ?User
     {
-        return User::find($this->getSchoolId());
+        return User::find($this->getUserId());
     }
 
     public function findBySchoolAndId(int $schoolId, int $userId): ?self
     {
         return (new static())
-            ->where("school_id", $schoolId)
-            ->where("user_id", $userId)
+            ->where("school_id", "=", $schoolId)
+            ->where("user_id", "=", $userId)
             ->first();
     }
 

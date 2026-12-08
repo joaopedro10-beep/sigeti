@@ -1,4 +1,4 @@
-<?= $this->layout('technician/app', [
+<?= $this->layout($appLayout ?? 'technician/app', [
         "title" => $title ?? "Técnico | Editar Usuário - " . APP_NAME,
         "menuActive" => "usuarios",
         "submenuActive" => "todos",
@@ -55,7 +55,7 @@
                                         <span class="input-group-text"><i class="bi bi-person-fill"></i></span>
                                         <input type="text" name="name" id="name"
                                                class="form-control"
-                                               value="<?= old('name', htmlspecialchars($user->getName()))?>"
+                                               value="<?= old('name', $user->getName())?>"
                                                required>
                                     </div>
                                 </div>
@@ -67,7 +67,7 @@
                                         <span class="input-group-text"><i class="bi bi-envelope-fill"></i></span>
                                         <input type="email" name="email" id="email"
                                                class="form-control"
-                                               value="<?= old('email', htmlspecialchars($user->getEmail()))?>"
+                                               value="<?= old('email', $user->getEmail())?>"
                                                required>
                                     </div>
                                 </div>
@@ -91,7 +91,7 @@
                                         <span class="input-group-text"><i class="bi bi-card-text"></i></span>
                                         <input type="text" name="document" id="document"
                                                class="form-control"
-                                               value="<?= old('document', htmlspecialchars($user->getDocument() ?? ''))?>"
+                                               value="<?= old('document', $user->getDocument() ?? '')?>"
                                                placeholder="Somente números (11 dígitos)"
                                                maxlength="11">
                                     </div>

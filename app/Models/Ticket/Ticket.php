@@ -222,7 +222,7 @@ class Ticket extends AbstractModel
     }
 
     /** Status a partir dos quais o chamado é considerado encerrado (conta para o tempo de resolução). */
-    private const CLOSED_STATUSES = [
+    public const CLOSED_STATUSES = [
         self::RESOLVED,
         self::FINISHED,
         self::ARCHIVED,
@@ -362,48 +362,53 @@ class Ticket extends AbstractModel
     }
 
 
-    public function ticketsOrderedByStatusPriorityAndOpeningDate(): array
+    /** Converte o trecho da URL (ex.: "em-andamento") no status do banco, ou null se inválido. */
+    public static function statusFromSlug(?string $slug): ?string
+    {
+        return [
+            "abertos" => self::OPEN,
+            "em-andamento" => self::IN_PROGRESS,
+            "aguardando" => self::WAITING,
+            "resolvidos" => self::RESOLVED,
+            "finalizados" => self::FINISHED,
+            "arquivados" => self::ARCHIVED,
+        ][$slug ?? ""] ?? null;
+    }
+
+    public function ticketsOrderedByStatusPriorityAndOpeningDate(?string $status = null): array
     {
         $sql = "SELECT * FROM {$this->table}
-        WHERE deleted_at IS NULL
+        WHERE deleted_at IS NULL" . ($status ? " AND status = :status" : "") . "
         ORDER BY FIELD(status, 'aberto', 'em_andamento', 'aguardando','resolvido', 'finalizado', 'arquivado'),
         FIELD(priority, 'alta', 'media', 'baixa'),
         opened_at DESC
         ";
 
-
         $statement = $this->connection->prepare($sql);
-        $statement->execute();
-        $rows = $statement->fetchAll(\PDO::FETCH_ASSOC);
+        $statement->execute($status ? ["status" => $status] : []);
 
-        $results = [];
-        foreach ($rows as &$row) {
-            $results[] = static::hydrate($row);
-        }
-        return $results;
+        return array_map(fn($row) => static::hydrate($row), $statement->fetchAll(\PDO::FETCH_ASSOC));
     }
 
-    public function ticketsOrderedByStatusPriorityAndOpeningDateByUser(int $userId): array
+    public function ticketsOrderedByStatusPriorityAndOpeningDateByUser(int $userId, ?string $status = null): array
     {
         $sql = "SELECT * FROM {$this->table}
-        WHERE opened_by = :opened_by  AND deleted_at IS NULL
-        ORDER BY 
+        WHERE opened_by = :opened_by AND deleted_at IS NULL" . ($status ? " AND status = :status" : "") . "
+        ORDER BY
         FIELD(status, 'aberto', 'em_andamento', 'aguardando','resolvido', 'finalizado', 'arquivado'),
         FIELD(priority, 'alta', 'media', 'baixa'),
         opened_at ASC
         ";
 
+        $params = ["opened_by" => $userId];
+        if ($status) {
+            $params["status"] = $status;
+        }
 
         $statement = $this->connection->prepare($sql);
-        $statement->bindParam(':opened_by', $userId, \PDO::PARAM_INT);
-        $statement->execute();
-        $rows = $statement->fetchAll(\PDO::FETCH_ASSOC);
+        $statement->execute($params);
 
-        $results = [];
-        foreach ($rows as $row) {
-            $results[] = static::hydrate($row);
-        }
-        return $results;
+        return array_map(fn($row) => static::hydrate($row), $statement->fetchAll(\PDO::FETCH_ASSOC));
     }
 
     public function countTicketsByMonth(?int $userId = null, ?int $year = null): array

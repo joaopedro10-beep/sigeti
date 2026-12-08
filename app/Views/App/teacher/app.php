@@ -78,7 +78,7 @@
                     <li class="sidebar-title">Menu</li>
 
                     <li class="sidebar-item <?= ($menuActive ?? '') === 'dashboard' ? 'active' : '' ?>">
-                        <a href="<?= url('/tecnico/dashboard') ?>" class="sidebar-link">
+                        <a href="<?= url('/professor/dashboard') ?>" class="sidebar-link">
                             <i class="bi bi-speedometer2"></i>
                             <span>Dashboard</span>
                         </a>
@@ -92,55 +92,43 @@
 
                         <ul class="submenu ">
                             <li class="submenu-item <?= ($menuActive ?? '') === 'chamados' && ($submenuActive ?? '') === 'novo' ? 'active' : '' ?>">
-                                <a href="<?= url('/tecnico/chamados/cadastrar') ?>" class="submenu-link">Novo</a>
+                                <a href="<?= url('/professor/chamados/cadastrar') ?>" class="submenu-link">Novo</a>
                             </li>
 
                             <li class="submenu-item <?= ($menuActive ?? '') === 'chamados' && ($submenuActive ?? '') === 'todos' ? 'active' : '' ?>">
-                                <a href="<?= url('/tecnico/chamados') ?>" class="submenu-link">Todos</a>
+                                <a href="<?= url('/professor/chamados') ?>" class="submenu-link">Todos</a>
                             </li>
 
-                            <li class="submenu-item <?= ($menuActive ?? '') === 'chamados' && ($submenuActive ?? '') === 'abertos' ? 'active' : '' ?>">
-                                <a href="<?= url('/tecnico/chamados/abertos') ?>" class="submenu-link">Abertos</a>
+                            <li class="submenu-item <?= ($menuActive ?? '') === 'chamados' && ($submenuActive ?? '') === 'aberto' ? 'active' : '' ?>">
+                                <a href="<?= url('/professor/chamados/abertos') ?>" class="submenu-link">Abertos</a>
                             </li>
 
                             <li class="submenu-item <?= ($menuActive ?? '') === 'chamados' && ($submenuActive ?? '') === 'em_andamento' ? 'active' : '' ?>">
-                                <a href="<?= url('/tecnico/chamados/em-andamento') ?>" class="submenu-link">Em Andamento</a>
+                                <a href="<?= url('/professor/chamados/em-andamento') ?>" class="submenu-link">Em Andamento</a>
                             </li>
 
                             <li class="submenu-item <?= ($menuActive ?? '') === 'chamados' && ($submenuActive ?? '') === 'aguardando' ? 'active' : '' ?>">
-                                <a href="<?= url('/tecnico/chamados/aguardando') ?>" class="submenu-link">Aguardando</a>
+                                <a href="<?= url('/professor/chamados/aguardando') ?>" class="submenu-link">Aguardando</a>
                             </li>
 
-                            <li class="submenu-item <?= ($menuActive ?? '') === 'chamados' && ($submenuActive ?? '') === 'resolvidos' ? 'active' : '' ?>">
-                                <a href="<?= url('/tecnico/chamados/resolvidos') ?>" class="submenu-link">Resolvidos</a>
+                            <li class="submenu-item <?= ($menuActive ?? '') === 'chamados' && ($submenuActive ?? '') === 'resolvido' ? 'active' : '' ?>">
+                                <a href="<?= url('/professor/chamados/resolvidos') ?>" class="submenu-link">Resolvidos</a>
                             </li>
 
-                            <li class="submenu-item <?= ($menuActive ?? '') === 'chamados' && ($submenuActive ?? '') === 'finalizados' ? 'active' : '' ?>">
-                                <a href="<?= url('/tecnico/chamados/finalizados') ?>" class="submenu-link">Finalizados</a>
+                            <li class="submenu-item <?= ($menuActive ?? '') === 'chamados' && ($submenuActive ?? '') === 'finalizado' ? 'active' : '' ?>">
+                                <a href="<?= url('/professor/chamados/finalizados') ?>" class="submenu-link">Finalizados</a>
                             </li>
 
-                            <li class="submenu-item <?= ($menuActive ?? '') === 'chamados' && ($submenuActive ?? '') === 'arquivados' ? 'active' : '' ?>">
-                                <a href="<?= url('/tecnico/chamados/arquivados') ?>" class="submenu-link">Arquivados</a>
-                            </li>
-                        </ul>
-                    </li>
-
-                    <li class="sidebar-item  has-sub <?= ($menuActive ?? '') === 'conta' ? 'active' : '' ?>">
-                        <a href="" class='sidebar-link'>
-                            <i class="bi bi-person-fill"></i>
-                            <span>Conta</span>
-                        </a>
-
-                        <ul class="submenu ">
-                            <li class="submenu-item <?= ($menuActive ?? '') === 'conta' && ($submenuActive ?? '') === 'perfil' ? 'active' : '' ?>">
-                                <a href="<?= url('/tecnico/perfil') ?>" class="submenu-link">Perfil</a>
-                            </li>
-
-                            <li class="submenu-item <?= ($menuActive ?? '') === 'conta' && ($submenuActive ?? '') === 'seguranca' ? 'active' : '' ?>">
-                                <a href="<?= url('/tecnico/seguranca') ?>" class="submenu-link">Segurança</a>
+                            <li class="submenu-item <?= ($menuActive ?? '') === 'chamados' && ($submenuActive ?? '') === 'arquivado' ? 'active' : '' ?>">
+                                <a href="<?= url('/professor/chamados/arquivados') ?>" class="submenu-link">Arquivados</a>
                             </li>
                         </ul>
                     </li>
+
+                    <?= $this->insert('partials/menu-account', [
+                        'menuActive' => $menuActive ?? '',
+                        'submenuActive' => $submenuActive ?? '',
+                    ]) ?>
 
                     <li class="sidebar-item">
                         <a href="#" class="sidebar-link" data-bs-toggle="modal" data-bs-target="#default">

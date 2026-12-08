@@ -23,6 +23,8 @@ define("DB_CHARSET", $_ENV['DB_CHARSET'] ?? "utf8mb4");
 
 define("EMAIL_SEND", $_ENV['EMAIL_SEND'] ?? "contato@sigeti.com.br");
 define("EMAIL_NAME", $_ENV['EMAIL_NAME'] ?? "Equipe Técnica do SIGETI");
+define("SMTP_HOST", $_ENV['SMTP_HOST'] ?? "smtp.sendgrid.net");
+define("SMTP_PORT", (int)($_ENV['SMTP_PORT'] ?? 465));
 define("USERNAME_SENDGRID", $_ENV['USERNAME_SENDGRID'] ?? "apikey");
 define("PASSWORD_SENDGRID", $_ENV['PASSWORD_SENDGRID'] ?? "secret");
 

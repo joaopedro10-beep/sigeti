@@ -9,7 +9,6 @@ use App\Core\Message;
 use App\Core\Session;
 use App\Models\Role\Role;
 use App\Models\User;
-use DateTimeZone;
 
 class AuthController extends Controller
 {
@@ -214,43 +213,42 @@ class AuthController extends Controller
 
         $user = User::findByEmail($data['email']);
 
-        if (!$user) {
-            Message::success("Se o e-mail estiver cadastrado, você receberá o link de redefinição de senha");
-            redirect("/redefinir-senha");
-            return;
-        }
-
-        $token = $user->setResetToken();
-        $user->save();
-
-        $template = file_get_contents(__DIR__ . "/../Views/Email/forgot-password.php");
-        $body = str_replace(
-            ["{{NOME_USUARIO}}", "{{LINK_RESET}}", "{{EXPIRACAO_HORAS}}", "{{ANO}}"],
-            [$user->getName(), url("/resetar-senha/{$token}"), "2", date("Y")],
-            $template
-        );
-
-        try {
-            $email = new Email();
-            $email->bootstrap(
-                "Redefinir a Senha | " . APP_NAME,
-                $body,
-                $user->getEmail(),
-                $user->getName(),
-            );
-
-            $email->send();
-
-            Message::success("Se o e-mail estiver cadastrado, você receberá o link de redefinição de senha");
-
-        } catch (\InvalidArgumentException $invalidArgumentException) {
-            Message::error("Não foi possível enviar o e-mail. Tente novamente mais tarde!");
-            redirect("/redefinir-senha");
-            return;
+        // A resposta é sempre a mesma, exista ou não o e-mail, para não revelar
+        // quais endereços estão cadastrados no sistema.
+        if ($user) {
+            $this->sendResetEmail($user);
         }
 
         redirect("/redefinir-senha/sucesso");
+    }
 
+    private function sendResetEmail(User $user): void
+    {
+        try {
+            $token = $user->setResetToken();
+            $user->save();
+
+            $template = file_get_contents(__DIR__ . "/../Views/Email/forgot-password.php");
+            $body = str_replace(
+                ["{{NOME_USUARIO}}", "{{LINK_RESET}}", "{{EXPIRACAO_HORAS}}", "{{ANO}}"],
+                [
+                    htmlspecialchars($user->getName(), ENT_QUOTES, "UTF-8"),
+                    htmlspecialchars(url("/resetar-senha/{$token}"), ENT_QUOTES, "UTF-8"),
+                    (string)User::RESET_TOKEN_TTL_HOURS,
+                    date("Y")
+                ],
+                $template
+            );
+
+            (new Email())
+                ->bootstrap("Redefinir a Senha | " . APP_NAME, $body, $user->getEmail(), $user->getName())
+                ->send();
+
+        } catch (\Throwable $exception) {
+            // Falha registrada no log do servidor; o usuário vê a mesma resposta genérica.
+            error_log("[SIGETI] Falha ao enviar e-mail de redefinição para o usuário #{$user->getId()}: "
+                . $exception->getMessage());
+        }
     }
 
     public function sendResetLinkSuccess(): void
@@ -262,12 +260,9 @@ class AuthController extends Controller
 
     public function resetPassword(?array $data): void
     {
-        $user = User::findByResetToken($data['token']);
+        $token = $data['token'] ?? null;
 
-        $now = new \DateTimeImmutable("now", new \DateTimeZone(APP_TIMEZONE));
-        $expiration = new \DateTimeImmutable($user->getResetExpiresAt(), new DateTimeZone(APP_TIMEZONE));
-
-        if (!$user || $now->diff($expiration)->invert === 1) {
+        if (!User::findByValidResetToken($token)) {
             Message::error("Link inválido ou expirado. Solicite novamente.");
             redirect("/redefinir-senha");
             return;
@@ -275,51 +270,48 @@ class AuthController extends Controller
 
         echo $this->view->render("auth/auth-reset-password", [
             "title" => "Resetar a Senha | " . APP_NAME,
-//            "token" => $user->getResetToken(),
-            "token" => $data['token']
+            "token" => $token
         ]);
     }
 
     public function updatePassword(?array $data): void
     {
-        $this->validateCsrfToken($data, "/resetar-senha");
+        $token = $data['token'] ?? null;
 
-        if (empty($data['password']) || empty($data['password_confirm'])) {
-            Message::warning("Os campos SENHA e CONFIRMAR SENHA são obrigatórios.");
-            redirect("/resetar-senha");
-            return;
-        }
+        // Só monta a URL de volta com tokens no formato esperado.
+        $backTo = User::isValidResetTokenFormat($token) ? "/resetar-senha/{$token}" : "/redefinir-senha";
 
-        if ($data['password'] !== $data['password_confirm']) {
-            Message::warning("As senhas não conferem.");
-            redirect("/resetar-senha");
-            return;
-        }
+        $this->validateCsrfToken($data, $backTo);
 
-        $user = User::findByResetToken($data['token']);
+        $user = User::findByValidResetToken($token);
 
-        $now = new \DateTimeImmutable("now", new \DateTimeZone(APP_TIMEZONE));
-        $expiration = new \DateTimeImmutable($user->getResetExpiresAt(), new DateTimeZone(APP_TIMEZONE));
-
-        if (!$user || $now->diff($expiration)->invert === 1) {
+        if (!$user) {
             Message::error("Link inválido ou expirado. Solicite novamente.");
             redirect("/redefinir-senha");
             return;
         }
 
+        if (empty($data['password']) || empty($data['password_confirm'])) {
+            Message::warning("Os campos SENHA e CONFIRMAR SENHA são obrigatórios.");
+            redirect($backTo);
+            return;
+        }
+
+        if ($data['password'] !== $data['password_confirm']) {
+            Message::warning("As senhas não conferem.");
+            redirect($backTo);
+            return;
+        }
+
         try {
 
-            $user->fill([
-                "password" => $data['password'],
-                "reset_token" => null,
-                "reset_expires_at" => null,
-            ]);
-
+            $user->setPassword($data['password']);
+            $user->clearResetToken();
             $user->save();
 
         } catch (\InvalidArgumentException $invalidArgumentException) {
             Message::error($invalidArgumentException->getMessage());
-            redirect("/resetar-senha");
+            redirect($backTo);
             return;
         }
 

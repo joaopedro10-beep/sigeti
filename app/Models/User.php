@@ -21,11 +21,17 @@ class User extends AbstractModel
         "password",
         "document",
         "role_id",
-        "last_login_at",
         "status",
-        "reset_token",
-        "reset_expires_at"
     ];
+    // last_login_at, reset_token e reset_expires_at NÃO são preenchíveis em massa:
+    // são controlados por setLastLoginAt(), setResetToken() e clearResetToken().
+
+    /** Validade do link de redefinição de senha, em horas. */
+    public const RESET_TOKEN_TTL_HOURS = 2;
+
+    /** bcrypt (PASSWORD_DEFAULT) considera apenas os primeiros 72 bytes. */
+    private const PASSWORD_MIN = 8;
+    private const PASSWORD_MAX = 72;
 
     protected array $required = [
         "name" => "O campo NOME é obrigatório.",
@@ -90,8 +96,10 @@ class User extends AbstractModel
             throw new \InvalidArgumentException("A senha não pode ser null ou vazia.");
         }
 
-        if (strlen($password) < 8 || strlen($password) > 16) {
-            throw new \InvalidArgumentException("A senha deve ter entre 8 e 16 caracteres.");
+        if (strlen($password) < self::PASSWORD_MIN || strlen($password) > self::PASSWORD_MAX) {
+            throw new \InvalidArgumentException(
+                "A senha deve ter entre " . self::PASSWORD_MIN . " e " . self::PASSWORD_MAX . " caracteres."
+            );
         }
 
         $this->attributes["password"] = password_hash($password, PASSWORD_DEFAULT);
@@ -270,7 +278,9 @@ class User extends AbstractModel
     {
         $timezone = new \DateTimeZone(APP_TIMEZONE);
         $expiresAt = new \DateTimeImmutable("now", $timezone);
-        $this->attributes["reset_expires_at"] = $expiresAt->modify("+2 hours")->format("Y-m-d H:i:s");
+        $this->attributes["reset_expires_at"] = $expiresAt
+            ->modify("+" . self::RESET_TOKEN_TTL_HOURS . " hours")
+            ->format("Y-m-d H:i:s");
     }
 
     public function getResetExpiresAt(): ?string
@@ -278,10 +288,52 @@ class User extends AbstractModel
         return $this->attributes["reset_expires_at"] ?? null;
     }
 
-    public static function findByResetToken(string $token): ?self
+    /**
+     * Invalida o link de redefinição (uso único).
+     */
+    public function clearResetToken(): void
     {
-        $hash = hash("sha256", $token);
-        return (new static())->where("reset_token", "=", $hash)->first();
+        $this->attributes["reset_token"] = null;
+        $this->attributes["reset_expires_at"] = null;
+    }
+
+    public function isResetTokenExpired(): bool
+    {
+        $expiresAt = $this->getResetExpiresAt();
+
+        if (!$expiresAt) {
+            return true;
+        }
+
+        $timezone = new \DateTimeZone(APP_TIMEZONE);
+
+        return new \DateTimeImmutable("now", $timezone) >= new \DateTimeImmutable($expiresAt, $timezone);
+    }
+
+    /**
+     * Token no formato gerado por setResetToken(): 64 caracteres hexadecimais.
+     */
+    public static function isValidResetTokenFormat(?string $token): bool
+    {
+        return is_string($token) && strlen($token) === 64 && ctype_xdigit($token);
+    }
+
+    /**
+     * Usuário dono de um token de redefinição válido e ainda não expirado.
+     */
+    public static function findByValidResetToken(?string $token): ?self
+    {
+        if (!self::isValidResetTokenFormat($token)) {
+            return null;
+        }
+
+        $user = (new static())->where("reset_token", "=", hash("sha256", $token))->first();
+
+        if (!$user || $user->isResetTokenExpired()) {
+            return null;
+        }
+
+        return $user;
     }
 
     public function schools(): ?array

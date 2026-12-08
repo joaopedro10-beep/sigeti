@@ -37,7 +37,7 @@ class TicketController extends Controller
         Auth::requirePermission(Permission::OPEN_TICKET);
         $schools = School::all();
         $categories = Category::all();
-        $teachers = User::usersByRole(User::TEACHER);
+        $teachers = User::requesters();
 
         echo $this->view->render("technician/tickets/create", [
             "schools" => $schools,
@@ -138,7 +138,7 @@ class TicketController extends Controller
     public function edit(?array $data): void
     {
         Auth::requirePermission(Permission::EDIT_TICKET);
-        $technicians = User::usersByRole(User::TECHNICIAN);
+        $technicians = User::ticketHandlers();
 
         $ticket = Ticket::find($data["id"]);
         if (!$ticket) {

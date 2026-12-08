@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Core\AbstractModel;
+use App\Core\Permission;
 use App\Models\Department\UserDepartment;
 use App\Models\Role\Role;
 use App\Models\Role\RolePermission;
@@ -20,7 +21,6 @@ class User extends AbstractModel
         "password",
         "document",
         "role_id",
-        "role",
         "last_login_at",
         "status",
         "reset_token",
@@ -37,14 +37,6 @@ class User extends AbstractModel
     protected bool $timestamps = true;
 
     protected bool $softDelete = true;
-
-    public const TEACHER = "professor";
-    public const TECHNICIAN = "tecnico";
-
-    private const ROLES = [
-        self::TEACHER,
-        self::TECHNICIAN
-    ];
 
     public const REGISTERED = "registrado";
     public const ACTIVE = "ativo";
@@ -143,14 +135,40 @@ class User extends AbstractModel
         $this->attributes["role_id"] = $roleId;
     }
 
-    public function getRoleId(): int
+    public function getRoleId(): ?int
     {
-        return $this->attributes["role_id"];
+        return isset($this->attributes["role_id"]) ? (int)$this->attributes["role_id"] : null;
     }
+
+    private ?Role $roleCache = null;
 
     public function role(): ?Role
     {
-        return $this->getRoleId() ? Role::find($this->getRoleId()) : null;
+        if (!$this->getRoleId()) {
+            return null;
+        }
+
+        if ($this->roleCache === null || $this->roleCache->getId() !== $this->getRoleId()) {
+            $this->roleCache = Role::find($this->getRoleId());
+        }
+
+        return $this->roleCache;
+    }
+
+    /**
+     * Usuário solicitante (ex.: professor): abre chamados e precisa de vínculo com escola.
+     */
+    public function isRequester(): bool
+    {
+        return (bool)$this->role()?->isRequester();
+    }
+
+    /**
+     * Usuário que pode assumir / receber chamados (ex.: técnico).
+     */
+    public function canHandleTickets(): bool
+    {
+        return (bool)$this->role()?->canHandleTickets();
     }
 
     public function hasPermission(string $permission): bool
@@ -199,22 +217,6 @@ class User extends AbstractModel
         return (new UserDepartment())
                 ->where("user_id", "=", $this->getId())
                 ->count() > 0;
-    }
-
-    public function setRole(?string $role): void
-    {
-        $role = $role ?? self::TEACHER;
-
-        if (!in_array($role, self::ROLES)) {
-            throw new \InvalidArgumentException("O perfil é inválido.");
-        }
-
-        $this->attributes["role"] = $role;
-    }
-
-    public function getRole(): ?string
-    {
-        return $this->attributes["role"];
     }
 
     public function setLastLoginAt(): void
@@ -301,9 +303,23 @@ class User extends AbstractModel
         return (new SchoolUser())->where("user_id", "=", $this->getId())->get();
     }
 
-    public static function usersByRole(string $role): ?array
+    /**
+     * Usuários ativos que abrem chamados apenas para si (solicitantes).
+     */
+    public static function requesters(): array
     {
-        return (new static())->where("role", "=", $role)->get();
+        return array_values(array_filter(
+            self::usersByPermission(Permission::VIEW_MY_TICKETS),
+            fn(User $user) => $user->isRequester()
+        ));
+    }
+
+    /**
+     * Usuários ativos que podem receber chamados atribuídos.
+     */
+    public static function ticketHandlers(): array
+    {
+        return self::usersByPermission(Permission::TAKE_TICKET);
     }
 
     public function existsUserByEmail(string $email, ?int $ignoreId = null): bool
@@ -341,6 +357,10 @@ class User extends AbstractModel
     public function validateBusinessRule(?int $ignoreId = null): array
     {
         $errors = [];
+
+        if (!$this->role()) {
+            $errors[] = "O perfil selecionado não existe.";
+        }
 
         if ($this->existsUserByEmail($this->getEmail(), $ignoreId)) {
             $errors[] = "Já existe um usuário com esse e-mail.";

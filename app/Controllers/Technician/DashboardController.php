@@ -17,9 +17,9 @@ class DashboardController extends Controller
 
     }
 
-    public function index()
+    public function index():void
     {
-        Auth::requirePermission(Permission::VIEW_REQUESTER_DASHBOARD);
+        Auth::requirePermission(Permission::VIEW_TECHNICIAN_DASHBOARD);
 
         $ticketsModel = new Ticket();
         $tickets = (new Ticket())->ticketsOrderedByStatusPriorityAndOpeningDate();

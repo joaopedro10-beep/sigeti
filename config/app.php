@@ -10,6 +10,9 @@ define("APP_NAME", $_ENV['APP_NAME'] ?? "SIGETI - Sistema de Gestão de Chamados
 
 define("APP_TIMEZONE", $_ENV['APP_TIMEZONE'] ?? "America/Sao_Paulo");
 
+// Perfil (roles.id) atribuído a quem se cadastra pela tela pública. Padrão: 4 = Solicitante.
+define("DEFAULT_ROLE_ID", (int)($_ENV['DEFAULT_ROLE_ID'] ?? 4));
+
 define("DB_CONNECTION", $_ENV['DB_CONNECTION'] ?? "yourdbsql");
 define("DB_HOST", $_ENV['DB_HOST'] ?? "yourhost.com");
 define("DB_PORT", $_ENV['DB_PORT'] ?? "9999");

@@ -24,6 +24,9 @@ class SchoolUser extends AbstractModel
 
     protected bool $timestamps = false;
 
+    // A tabela school_users não possui deleted_at: vínculos são removidos fisicamente.
+    protected bool $softDelete = false;
+
     public function getId(): ?int
     {
         return $this->attributes["id"];

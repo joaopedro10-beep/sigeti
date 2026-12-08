@@ -264,8 +264,8 @@ class Ticket extends AbstractModel
             if (!$openedBy) {
                 $errors[] = "Usuarios não encontrado ou não existe!";
 
-            } else if ($openedBy->getRole() !== User::TEACHER) {
-                $errors[] = "O usuario selecionado não tem o perfil de professor!";
+            } else if (!$openedBy->isRequester()) {
+                $errors[] = "O usuário selecionado não tem perfil de solicitante!";
             }
             $linksSchoolUser = $openedBy->schoolUserLinks();
 
@@ -284,8 +284,8 @@ class Ticket extends AbstractModel
                 if (!$assignedTo) {
                     $errors[] = "Usuarios não encontrado ou não existe!";
 
-                } else if ($assignedTo->getRole() !== User::TECHNICIAN) {
-                    $errors[] = "O usuario selecionado não tem o perfil de tecnico!";
+                } else if (!$assignedTo->canHandleTickets()) {
+                    $errors[] = "O usuário selecionado não pode receber chamados!";
                 }
             }
 
@@ -314,8 +314,8 @@ class Ticket extends AbstractModel
             if (!$assignedTo) {
                 $errors[] = "Usuarios não encontrado ou não existe!";
 
-            } else if ($assignedTo->getRole() !== User::TECHNICIAN) {
-                $errors[] = "O usuario selecionado não tem o perfil de tecnico!";
+            } else if (!$assignedTo->canHandleTickets()) {
+                $errors[] = "O usuário selecionado não pode receber chamados!";
             }
         }
         return $errors;
@@ -391,7 +391,7 @@ class Ticket extends AbstractModel
         if ($userId) {
             $sql .= " and opened_by = :user_id ";
         }
-        $sql .= "group by month(opened_at)
+        $sql .= " group by month(opened_at)
         order by month(opened_at)";
 
 

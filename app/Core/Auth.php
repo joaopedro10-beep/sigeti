@@ -17,12 +17,6 @@ class Auth
         return self::user() !== null;
     }
 
-    public static function role(): ?string
-    {
-        $user = self::user();
-        return $user->role ?? null;
-    }
-
     public static function roleId(): ?int
     {
         $user = self::user();
@@ -40,6 +34,27 @@ class Auth
         return RolePermission::userHasPermission($roleId, $permission);
     }
 
+    /**
+     * Página inicial do usuário logado, de acordo com as permissões do perfil.
+     * Retorna null quando o perfil não dá acesso a nenhuma área do sistema.
+     */
+    public static function home(): ?string
+    {
+        if (self::hasPermission(Permission::VIEW_MANAGER_DASHBOARD)) {
+            return "/admin/dashboard";
+        }
+
+        if (self::hasPermission(Permission::VIEW_TECHNICIAN_DASHBOARD)) {
+            return "/tecnico/dashboard";
+        }
+
+        if (self::hasPermission(Permission::VIEW_REQUESTER_DASHBOARD)) {
+            return "/professor/dashboard";
+        }
+
+        return null;
+    }
+
     public static function logout(): void
     {
         $session = new Session();
@@ -51,19 +66,6 @@ class Auth
         if (!self::check()) {
             Message::warning("Você precisa fazer login para continuar.");
             redirect("/entrar");
-            return;
-        }
-
-    }
-
-    public static function requireRole(string $role): void
-    {
-        self::requireLogin();
-
-        if (self::role() !== $role) {
-            Message::error("Você não tem autorização de acesso a essa página.");
-            redirect("/entrar");
-            return;
         }
     }
 
@@ -74,7 +76,6 @@ class Auth
         if (!self::hasPermission($permission)) {
             Message::error("Você não tem autorização para acessar esta página.");
             redirect("/erro/403");
-            return;
         }
     }
 }

@@ -6,6 +6,7 @@ use App\Core\Auth;
 use App\Core\Controller;
 use App\Core\Message;
 use App\Core\Permission;
+use App\Models\Role\Role;
 use App\Models\School;
 use App\Models\SchoolUser;
 use App\Models\User;
@@ -38,9 +39,12 @@ class UserController extends Controller
     {
         Auth::requirePermission(Permission::CREATE_USER);
         $schools = School::all();
+        $roles = $this->assignableRoles();
 
         echo $this->view->render("technician/user/create", [
-            "schools" => $schools
+            "schools" => $schools,
+            "roles" => $roles,
+            "requesterRoleIds" => $this->requesterRoleIds($roles)
         ]);
 
         clear_old();
@@ -52,6 +56,8 @@ class UserController extends Controller
         $this->validateCsrfToken($data, "/tecnico/usuarios/cadastrar");
 
         $newUser = new User();
+        $roleId = (int)($data["role_id"] ?? 0);
+        $schoolLinks = $data["schools"] ?? [];
 
         try {
 
@@ -60,18 +66,18 @@ class UserController extends Controller
                 "email" => $data["email"],
                 "password" => $data["password"],
                 "document" => $data["document"] ?? null,
-                "role" => $data["role"],
+                "role_id" => $roleId,
                 "status" => $data["status"]
             ]);
 
             $errors = array_merge(
                 $newUser->validate($data),
-                $newUser->validateBusinessRule()
+                $newUser->validateBusinessRule(),
+                $this->validateAssignableRole($roleId)
             );
 
-            if ($data['role'] === User::TEACHER) {
-                $linkErrors = SchoolUser::validateSchoolUserLinks($data['schools']);
-                $errors = array_merge($errors, $linkErrors);
+            if ($newUser->isRequester()) {
+                $errors = array_merge($errors, SchoolUser::validateSchoolUserLinks($schoolLinks));
             }
 
             if ($errors) {
@@ -87,13 +93,12 @@ class UserController extends Controller
 
             $newUser->save();
 
-            if ($newUser->getRole() === User::TEACHER) {
-
-                $this->synchronizeSchoolUser($newUser->getId(), $data['schools']);
-
+            if ($newUser->isRequester()) {
+                $this->synchronizeSchoolUser($newUser->getId(), $schoolLinks);
             }
 
         } catch (\InvalidArgumentException $invalidArgumentException) {
+            flash_old($data);
             Message::error($invalidArgumentException->getMessage());
             redirect("/tecnico/usuarios/cadastrar");
             return;
@@ -107,7 +112,7 @@ class UserController extends Controller
     public function edit(?array $data): void
     {
         Auth::requirePermission(Permission::EDIT_USER);
-        $userId = $data['id'];
+        $userId = (int)$data['id'];
 
         $user = User::find($userId);
 
@@ -119,11 +124,14 @@ class UserController extends Controller
 
         $userSchools = $user->schoolUserLinks();
         $schools = School::all();
+        $roles = $this->assignableRoles();
 
         echo $this->view->render("technician/user/edit", [
             "user" => $user,
             "userSchools" => $userSchools,
-            "schools" => $schools
+            "schools" => $schools,
+            "roles" => $roles,
+            "requesterRoleIds" => $this->requesterRoleIds($roles)
         ]);
 
         clear_old();
@@ -132,17 +140,26 @@ class UserController extends Controller
     public function update(?array $data): void
     {
         Auth::requirePermission(Permission::EDIT_USER);
-        $userId = $data['id'];
+        $userId = (int)$data['id'];
         $this->validateCsrfToken($data, "/tecnico/usuarios/editar/" . $userId);
 
-        $user = User::find((int)$userId);
+        $user = User::find($userId);
+
+        if (!$user) {
+            Message::warning("Usuário não encontrado ou não existe.");
+            redirect("/tecnico/usuarios");
+            return;
+        }
+
+        $roleId = (int)($data["role_id"] ?? 0);
+        $schoolLinks = $data["schools"] ?? [];
 
         try {
 
             $user->fill([
                 "name" => $data["name"],
                 "email" => $data["email"],
-                "role" => $data["role"],
+                "role_id" => $roleId,
                 "status" => $data["status"]
             ]);
 
@@ -155,12 +172,12 @@ class UserController extends Controller
             }
             $errors = array_merge(
                 $user->validate($data),
-                $user->validateBusinessRule($user->getId())
+                $user->validateBusinessRule($user->getId()),
+                $this->validateAssignableRole($roleId)
             );
 
-            if ($data['role'] === User::TEACHER) {
-                $linkErrors = SchoolUser::validateSchoolUserLinks($data['schools']);
-                $errors = array_merge($errors, $linkErrors);
+            if ($user->isRequester()) {
+                $errors = array_merge($errors, SchoolUser::validateSchoolUserLinks($schoolLinks));
             }
 
             if ($errors) {
@@ -177,8 +194,8 @@ class UserController extends Controller
             $user->save();
             $this->removeSchoolUserLinks($user->getId());
 
-            if ($user->getRole() === User::TEACHER) {
-                $this->synchronizeSchoolUser($user->getId(), $data['schools']);
+            if ($user->isRequester()) {
+                $this->synchronizeSchoolUser($user->getId(), $schoolLinks);
             }
 
         } catch (\InvalidArgumentException $invalidArgumentException) {
@@ -191,6 +208,38 @@ class UserController extends Controller
         redirect("/tecnico/usuarios/editar/" . $user->getId());
     }
 
+    /**
+     * Perfis que o usuário logado pode atribuir (perfis protegidos só para perfis protegidos).
+     */
+    private function assignableRoles(): array
+    {
+        $actorRole = Auth::roleId() ? Role::find(Auth::roleId()) : null;
+        return Role::assignableBy($actorRole);
+    }
+
+    private function validateAssignableRole(int $roleId): array
+    {
+        foreach ($this->assignableRoles() as $role) {
+            if ($role->getId() === $roleId) {
+                return [];
+            }
+        }
+
+        return ["Você não pode atribuir o perfil selecionado."];
+    }
+
+    private function requesterRoleIds(array $roles): array
+    {
+        $ids = [];
+
+        foreach ($roles as $role) {
+            if ($role->isRequester()) {
+                $ids[] = $role->getId();
+            }
+        }
+
+        return $ids;
+    }
 
     private function synchronizeSchoolUser(int $userId, array $links): void
     {

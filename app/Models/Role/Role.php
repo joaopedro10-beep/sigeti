@@ -3,6 +3,7 @@
 namespace App\Models\Role;
 
 use App\Core\AbstractModel;
+use App\Core\Permission as PermissionName;
 
 class Role extends AbstractModel
 {
@@ -48,7 +49,7 @@ class Role extends AbstractModel
         return $this->attributes["name"];
     }
 
-    public function setDescripition(string $description): void
+    public function setDescription(string $description): void
     {
         $description = trim(strip_tags($description));
         if (strlen($description) < 20 ) {
@@ -61,6 +62,11 @@ class Role extends AbstractModel
         $this->attributes["description"] = $description;
     }
 
+    public function getDescription(): ?string
+    {
+        return $this->attributes["description"] ?? null;
+    }
+
     public function setIsProtected(bool $is_protected): void
     {
         $this->attributes["is_protected"] = $is_protected ? 1 : 0;
@@ -70,6 +76,44 @@ class Role extends AbstractModel
     public function isProtected(): bool
     {
         return (bool) ($this->attributes["is_protected"] ?? false);
+    }
+
+    public function hasPermission(string $permission): bool
+    {
+        return RolePermission::userHasPermission($this->getId(), $permission);
+    }
+
+    /**
+     * Perfil solicitante: abre e acompanha apenas os próprios chamados
+     * e, por isso, precisa estar vinculado a pelo menos uma escola.
+     */
+    public function isRequester(): bool
+    {
+        return $this->hasPermission(PermissionName::VIEW_MY_TICKETS)
+            && !$this->hasPermission(PermissionName::VIEW_ALL_TICKETS);
+    }
+
+    /**
+     * Perfil que pode assumir / receber chamados atribuídos.
+     */
+    public function canHandleTickets(): bool
+    {
+        return $this->hasPermission(PermissionName::TAKE_TICKET);
+    }
+
+    /**
+     * Perfis disponíveis para atribuição a usuários.
+     * Perfis protegidos só aparecem para quem também está em um perfil protegido.
+     */
+    public static function assignableBy(?Role $actorRole): array
+    {
+        $roles = (new static())->orderBy("name")->get();
+
+        if ($actorRole && $actorRole->isProtected()) {
+            return $roles;
+        }
+
+        return array_values(array_filter($roles, fn(Role $role) => !$role->isProtected()));
     }
 
     public function existsRoleByName(string $name, ?int $ignoredId = null): bool

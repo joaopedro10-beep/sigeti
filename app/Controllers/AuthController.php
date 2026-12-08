@@ -6,9 +6,8 @@ use App\Core\Auth;
 use App\Core\Controller;
 use App\Core\Email;
 use App\Core\Message;
-use App\Core\Permission;
 use App\Core\Session;
-use App\Core\SessionTimeoutMiddleware;
+use App\Models\Role\Role;
 use App\Models\User;
 use DateTimeZone;
 
@@ -22,8 +21,14 @@ class AuthController extends Controller
     public function index(): void
     {
         if (Auth::check()) {
-            redirect($this->resolveHomeByPermission());
-            return;
+            $home = Auth::home();
+
+            if ($home) {
+                redirect($home);
+            }
+
+            // Sessão de um perfil sem acesso a nenhuma área: encerra para evitar loop.
+            Auth::logout();
         }
 
         echo $this->view->render("auth/auth-login", [
@@ -61,23 +66,34 @@ class AuthController extends Controller
             return;
         }
 
+        if (!$user->role()) {
+            Message::error("Usuário sem perfil de acesso definido. Contate o administrador.");
+            redirect("/entrar");
+            return;
+        }
+
         $session = new Session();
 
         $session->set("auth", [
             "id" => $user->getId(),
             "name" => $user->getName(),
             "email" => $user->getEmail(),
-            "role" => $user->getRole(),
             "role_id" => $user->getRoleId()
         ]);
 
-        $session->regenerate();
+        $home = Auth::home();
 
+        if (!$home) {
+            Auth::logout();
+            Message::error("Seu perfil não tem acesso a nenhuma área do sistema. Contate o administrador.");
+            redirect("/entrar");
+            return;
+        }
+
+        $session->regenerate();
 
         $user->setLastLoginAt();
         $user->save();
-
-        $home = $this->resolveHomeByPermission();
 
         Message::success("Bem-vindo(a), " . $user->getName() . "!");
         redirect($home);
@@ -89,24 +105,7 @@ class AuthController extends Controller
 
         if (!$data || !csrf_verify($data['_csrf'] ?? null)) {
             Message::error("Token de segurança inválido");
-
-            $authSession = $session->get("auth");
-
-            if ($authSession) {
-
-                if ($authSession->role === User::TECHNICIAN) {
-                    redirect("/tecnico/dashboard");
-                    return;
-                }
-
-                if ($authSession->role === User::TEACHER) {
-                    redirect("/professor/dashboard");
-                    return;
-                }
-
-            }
-
-            redirect("/entrar");
+            redirect(Auth::home() ?? "/entrar");
             return;
 
         }
@@ -162,13 +161,23 @@ class AuthController extends Controller
             return;
         }
 
-        $data['role'] = User::TEACHER;
-        $data['status'] = User::REGISTERED;
+        if (!Role::find(DEFAULT_ROLE_ID)) {
+            Message::error("Cadastro indisponível no momento. Contate o administrador.");
+            redirect("/cadastrar");
+            return;
+        }
 
         try {
 
+            // Apenas campos explícitos: impede que o formulário defina perfil, status etc.
             $newUser = new User();
-            $newUser->fill($data);
+            $newUser->fill([
+                "name" => $data["name"],
+                "email" => $data["email"],
+                "password" => $data["password"],
+                "role_id" => DEFAULT_ROLE_ID,
+                "status" => User::REGISTERED,
+            ]);
             $newUser->save();
 
         } catch (\InvalidArgumentException $invalidArgumentException) {
@@ -318,26 +327,5 @@ class AuthController extends Controller
 
         Message::success("Senha alterada com sucesso. Faça Login.");
         redirect("/entrar");
-    }
-
-    private function resolveHomeByPermission(): string
-    {
-        if (Auth::hasPermission(Permission::VIEW_USERS)) {
-            return "/admin/dashboard";
-        }
-
-        if (Auth::hasPermission(Permission::VIEW_TECHNICIAN_DASHBOARD)) {
-            return "/tecnico/dashboard";
-        }
-
-        if (Auth::hasPermission(Permission::VIEW_REQUESTER_DASHBOARD)) {
-            return "/professor/dashboard";
-        }
-
-        if (Auth::hasPermission(Permission::VIEW_MANAGER_DASHBOARD)) {
-            return "/gestor/dashboard";
-        }
-
-        return "/entrar";
     }
 }

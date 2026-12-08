@@ -1,4 +1,4 @@
-<?= $this->layout('technician/app', [
+<?= $this->layout($appLayout ?? 'technician/app', [
         'title' => $title ?? "Técnico | Usuários - " . APP_NAME,
         'menuActive' => 'usuarios',
         'submenuActive' => 'todos',
@@ -72,11 +72,9 @@
                                                 <?= htmlspecialchars($user->getEmail()) ?>
                                             </td>
                                             <td>
-                                                <?php if ($user->getRole() === \App\Models\User::TECHNICIAN): ?>
-                                                    <span class="badge bg-primary">Técnico</span>
-                                                <?php else: ?>
-                                                    <span class="badge bg-success">Professor</span>
-                                                <?php endif; ?>
+                                                <span class="badge <?= $user->isRequester() ? 'bg-success' : 'bg-primary' ?>">
+                                                    <?= htmlspecialchars($user->role()?->getName() ?? 'Sem perfil') ?>
+                                                </span>
                                             </td>
                                             <td>
                                                 <?php $status = $user->getStatus(); ?>
@@ -121,11 +119,13 @@
                                                    class="btn btn-sm btn-warning">
                                                     <i class="bi bi-pencil-fill"></i> Editar
                                                 </a>
+                                                <?php if (\App\Core\Auth::hasPermission(\App\Core\Permission::DELETE_USER)): ?>
                                                 <button type="button" class="btn btn-sm btn-danger"
                                                         data-bs-toggle="modal"
                                                         data-bs-target="#modalExcluir<?= $user->getId() ?>">
                                                     <i class="bi bi-trash-fill"></i> Excluir
                                                 </button>
+                                                <?php endif; ?>
 
                                                 <!-- Modal Excluir -->
                                                 <div class="modal fade text-left"

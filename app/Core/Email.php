@@ -17,12 +17,13 @@ class Email
 
         $this->mail->SMTPDebug = SMTP::DEBUG_OFF;
         $this->mail->isSMTP();
-        $this->mail->Host = 'smtp.sendgrid.net';
+        $this->mail->Host = SMTP_HOST;
         $this->mail->SMTPAuth = true;
         $this->mail->Username = USERNAME_SENDGRID;
         $this->mail->Password = PASSWORD_SENDGRID;
         $this->mail->SMTPSecure = PHPMailer::ENCRYPTION_SMTPS;
-        $this->mail->Port = 465;
+        $this->mail->Port = SMTP_PORT;
+        $this->mail->Timeout = 15;
         $this->mail->setLanguage('br');
         $this->mail->CharSet = PHPMailer::CHARSET_UTF8;
     }
@@ -78,7 +79,11 @@ class Email
             return true;
 
         } catch (Exception $mailException) {
-            throw new \InvalidArgumentException("Erro ao enviar e-mail: ", $mailException->getMessage());
+            throw new \RuntimeException(
+                "Erro ao enviar e-mail: " . $mailException->getMessage(),
+                0,
+                $mailException
+            );
         }
     }
 }

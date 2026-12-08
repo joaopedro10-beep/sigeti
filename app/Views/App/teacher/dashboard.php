@@ -278,8 +278,8 @@
 
     <script>
         window.dashboardData = {
-            quantityTicketsByMonth: <?= json_encode($quantityTicketsByMonth ?? []) ?>,
-            quantityTicketsByCategory: <?= json_encode($quantityTicketsByCategory ?? []) ?>,
+            quantityTicketsByMonth: <?= json_encode($quantityTicketsByMonth ?? [], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
+            quantityTicketsByCategory: <?= json_encode($quantityTicketsByCategory ?? [], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
         }
     </script>
 

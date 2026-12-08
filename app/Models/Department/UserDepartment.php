@@ -7,7 +7,7 @@ use App\Models\User;
 
 class UserDepartment extends AbstractModel
 {
-    protected string $table = 'user_department';
+    protected string $table = 'user_departments';
     protected string $primaryKey = 'id';
     protected array $fillable = [
         'user_id',
@@ -22,7 +22,7 @@ class UserDepartment extends AbstractModel
     ];
 
     protected bool $timestamps = true;
-    protected bool $softDeletes = true;
+    protected bool $softDelete = true;
 
     public const MORNING = "manha";
     public const AFTERNOON = "tarde";

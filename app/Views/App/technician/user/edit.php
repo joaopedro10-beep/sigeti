@@ -1,4 +1,4 @@
-<?= $this->layout('technician/app', [
+<?= $this->layout($appLayout ?? 'technician/app', [
         "title" => $title ?? "Técnico | Editar Usuário - " . APP_NAME,
         "menuActive" => "usuarios",
         "submenuActive" => "todos",
@@ -55,7 +55,7 @@
                                         <span class="input-group-text"><i class="bi bi-person-fill"></i></span>
                                         <input type="text" name="name" id="name"
                                                class="form-control"
-                                               value="<?= old('name', htmlspecialchars($user->getName()))?>"
+                                               value="<?= old('name', $user->getName())?>"
                                                required>
                                     </div>
                                 </div>
@@ -67,7 +67,7 @@
                                         <span class="input-group-text"><i class="bi bi-envelope-fill"></i></span>
                                         <input type="email" name="email" id="email"
                                                class="form-control"
-                                               value="<?= old('email', htmlspecialchars($user->getEmail()))?>"
+                                               value="<?= old('email', $user->getEmail())?>"
                                                required>
                                     </div>
                                 </div>
@@ -91,7 +91,7 @@
                                         <span class="input-group-text"><i class="bi bi-card-text"></i></span>
                                         <input type="text" name="document" id="document"
                                                class="form-control"
-                                               value="<?= old('document', htmlspecialchars($user->getDocument() ?? ''))?>"
+                                               value="<?= old('document', $user->getDocument() ?? '')?>"
                                                placeholder="Somente números (11 dígitos)"
                                                maxlength="11">
                                     </div>
@@ -105,13 +105,23 @@
                                             <label for="role" class="form-label">Perfil</label>
                                             <div class="input-group">
                                                 <span class="input-group-text"><i class="bi bi-shield-fill"></i></span>
-                                                <select name="role" id="role" class="form-select" required>
-                                                    <option value="professor" <?= $user->getRole() === \App\Models\User::TEACHER ? 'selected' : '' ?>>
-                                                        Professor
-                                                    </option>
-                                                    <option value="tecnico" <?= $user->getRole() === \App\Models\User::TECHNICIAN ? 'selected' : '' ?>>
-                                                        Técnico
-                                                    </option>
+                                                <?php
+                                                $currentRole = $user->role();
+                                                $roleIds = array_map(fn($role) => $role->getId(), $roles);
+                                                ?>
+                                                <select name="role_id" id="role" class="form-select" required
+                                                        <?= $isSelf ? 'disabled title="Você não pode alterar o próprio perfil."' : '' ?>>
+                                                    <?php if ($currentRole && !in_array($currentRole->getId(), $roleIds, true)): ?>
+                                                        <option value="<?= $currentRole->getId() ?>" selected>
+                                                            <?= htmlspecialchars($currentRole->getName()) ?>
+                                                        </option>
+                                                    <?php endif; ?>
+                                                    <?php foreach ($roles as $role): ?>
+                                                        <option value="<?= $role->getId() ?>"
+                                                                <?= $user->getRoleId() === $role->getId() ? 'selected' : '' ?>>
+                                                            <?= htmlspecialchars($role->getName()) ?>
+                                                        </option>
+                                                    <?php endforeach; ?>
                                                 </select>
                                             </div>
                                         </div>
@@ -123,7 +133,8 @@
                                             <label for="status" class="form-label">Status</label>
                                             <div class="input-group">
                                                 <span class="input-group-text"><i class="bi bi-toggle-on"></i></span>
-                                                <select name="status" id="status" class="form-select" required>
+                                                <select name="status" id="status" class="form-select" required
+                                                        <?= ($isSelf || !$canToggleStatus) ? 'disabled title="Você não pode alterar este status."' : '' ?>>
                                                     <option value="registrado" <?= $user->getStatus() === \App\Models\User::REGISTERED ? 'selected' : '' ?>>
                                                         Registrado
                                                     </option>
@@ -141,7 +152,7 @@
 
                                 <!-- Bloco Escola + Turno -->
                                 <div id="schoolLinks"
-                                     style="display: <?= $user->getRole() === \App\Models\User::TEACHER ? 'block' : 'none' ?>;">
+                                     style="display: <?= $user->isRequester() ? 'block' : 'none' ?>;">
                                     <hr>
                                     <h6 class="fw-bold mb-3">
                                         <i class="bi bi-building me-1"></i>
@@ -283,8 +294,11 @@
         <option value="<?= $school->getId() ?>"><?= htmlspecialchars($school->getName()) ?></option>
     <?php endforeach; ?>`;
 
+    // Perfis solicitantes precisam de vínculo com escola
+    const requesterRoleIds = <?= json_encode(array_map('strval', $requesterRoleIds)) ?>;
+
     roleSelect.addEventListener('change', function () {
-        schoolLinks.style.display = this.value === 'professor' ? 'block' : 'none';
+        schoolLinks.style.display = requesterRoleIds.includes(this.value) ? 'block' : 'none';
     });
 
     document.getElementById('addSchoolLink').addEventListener('click', function () {

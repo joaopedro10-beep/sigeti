@@ -1,4 +1,4 @@
-<?= $this->layout('technician/app', [
+<?= $this->layout($appLayout ?? 'technician/app', [
         "title" => $title ?? "Técnico | Novo Chamado - " . APP_NAME,
         "menuActive" => "chamados",
         "submenuActive" => "novo",
@@ -83,7 +83,7 @@
                                                     <option value="" disabled selected>Selecione a categoria</option>
                                                     <?php if ($categories): ?>
                                                         <?php foreach ($categories as $category): ?>
-                                                            <option value="<?= $category->getId() ?>">
+                                                            <option value="<?= $category->getId() ?>" <?= old("category_id") === (string)$category->getId() ? "selected" : "" ?>>
                                                                 <?= htmlspecialchars($category->getName()) ?>
                                                             </option>
                                                         <?php endforeach; ?>
@@ -105,7 +105,7 @@
                                                     <option value="" disabled selected>Selecione a escola</option>
                                                     <?php if ($schools): ?>
                                                         <?php foreach ($schools as $school): ?>
-                                                            <option value="<?= $school->getId() ?>">
+                                                            <option value="<?= $school->getId() ?>" <?= old("school_id") === (string)$school->getId() ? "selected" : "" ?>>
                                                                 <?= htmlspecialchars($school->getName()) ?>
                                                             </option>
                                                         <?php endforeach; ?>
@@ -131,7 +131,7 @@
 
                                                     <?php if ($teachers): ?>
                                                         <?php foreach ($teachers as $teacher): ?>
-                                                            <option value="<?= $teacher->getId() ?>">
+                                                            <option value="<?= $teacher->getId() ?>" <?= old("opened_by") === (string)$teacher->getId() ? "selected" : "" ?>>
                                                                 <?= htmlspecialchars($teacher->getName()) ?>
                                                             </option>
                                                         <?php endforeach; ?>
@@ -151,9 +151,9 @@
                                             <div class="input-group">
                                                 <span class="input-group-text"><i class="bi bi-flag-fill"></i></span>
                                                 <select name="priority" id="priority" class="form-select" required>
-                                                    <option value="baixa">Baixa</option>
-                                                    <option value="media" selected>Média</option>
-                                                    <option value="alta">Alta</option>
+                                                    <option value="baixa" <?= old("priority", "media") === "baixa" ? "selected" : "" ?>>Baixa</option>
+                                                    <option value="media" <?= old("priority", "media") === "media" ? "selected" : "" ?>>Média</option>
+                                                    <option value="alta" <?= old("priority", "media") === "alta" ? "selected" : "" ?>>Alta</option>
                                                 </select>
                                             </div>
                                         </div>

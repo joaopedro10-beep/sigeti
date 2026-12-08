@@ -10,8 +10,19 @@
         </a>
     </header>
 
-    <div class="page-heading">
-        <h3>Dashboard</h3>
+    <div class="page-heading d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h3 class="mb-0">Dashboard <small class="text-muted fs-6">(<?= (int)$year ?>)</small></h3>
+        <form method="get" action="<?= url('/tecnico/dashboard') ?>" class="d-flex align-items-center gap-2">
+            <label for="ano" class="form-label mb-0">Ano</label>
+            <select name="ano" id="ano" class="form-select form-select-sm" onchange="this.form.submit()">
+                <?php foreach ($availableYears as $availableYear): ?>
+                    <option value="<?= (int)$availableYear ?>" <?= $availableYear === $year ? 'selected' : '' ?>>
+                        <?= (int)$availableYear ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+            <noscript><button type="submit" class="btn btn-sm btn-primary">Filtrar</button></noscript>
+        </form>
     </div>
 
     <?= \App\Core\Message::render() ?>
@@ -312,10 +323,10 @@
 
     <script>
         window.dashboardData = {
-            quantityTicketsByMonth: <?= json_encode($quantityTicketsByMonth ?? []) ?>,
-            quantityTicketsByCategory: <?= json_encode($quantityTicketsByCategory ?? []) ?>,
-            avgResolutionDays: <?= json_encode($avgResolutionDays ?? []) ?>,
-            ticketsByPriorityAndStatus: <?= json_encode($ticketsByPriorityAndStatus ?? []) ?>
+            quantityTicketsByMonth: <?= json_encode($quantityTicketsByMonth ?? [], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
+            quantityTicketsByCategory: <?= json_encode($quantityTicketsByCategory ?? [], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
+            avgResolutionDays: <?= json_encode($avgResolutionDays ?? [], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
+            ticketsByPriorityAndStatus: <?= json_encode($ticketsByPriorityAndStatus ?? [], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>
         }
     </script>
 

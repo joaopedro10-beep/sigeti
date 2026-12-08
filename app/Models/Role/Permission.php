@@ -21,7 +21,7 @@ class Permission extends AbstractModel
         "group_name" => "O Campo Grupo é obrigatório"
     ];
     protected bool $timestamps = false;
-    protected bool $softDeletes = false;
+    protected bool $softDelete = false;
 
     public function getId():int
     {

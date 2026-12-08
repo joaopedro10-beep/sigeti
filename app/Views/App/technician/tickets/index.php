@@ -1,7 +1,7 @@
-<?= $this->layout('technician/app', [
+<?= $this->layout($appLayout ?? 'technician/app', [
         'title' => $title ?? "Técnico | Chamados - " . APP_NAME,
         'menuActive' => 'chamados',
-        'submenuActive' => 'todos',
+        'submenuActive' => $submenu ?? 'todos',
 ]) ?>
 
 <div id="main">
@@ -15,7 +15,7 @@
             <div class="row">
                 <div class="col-12 col-md-6 order-md-1 order-last">
                     <h3>Chamados</h3>
-                    <p class="text-subtitle text-muted">Lista de todos os chamados cadastrados</p>
+                    <p class="text-subtitle text-muted"><?= isset($statusLabel) ? 'Chamados com status: ' . $this->e($statusLabel) : 'Lista de todos os chamados cadastrados' ?></p>
                 </div>
                 <div class="col-12 col-md-6 order-md-2 order-first">
                     <nav aria-label="breadcrumb" class="breadcrumb-header float-start float-lg-end">
@@ -125,11 +125,13 @@
                                                     <i class="bi bi-chat-dots-fill"></i> Comentar
                                                 </a>
                                                 <!-- Botão Excluir -->
+                                                <?php if (\App\Core\Auth::hasPermission(\App\Core\Permission::DELETE_TICKET)): ?>
                                                 <button type="button" class="btn btn-sm btn-danger"
                                                         data-bs-toggle="modal"
                                                         data-bs-target="#modalExcluir<?= $ticket->getId() ?>">
                                                     <i class="bi bi-trash-fill"></i> Excluir
                                                 </button>
+                                                <?php endif; ?>
                                                 <!-- Modal Excluir -->
                                                 <div class="modal fade text-left"
                                                      id="modalExcluir<?= $ticket->getId() ?>"

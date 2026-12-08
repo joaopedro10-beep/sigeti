@@ -6,19 +6,35 @@ class Session
     public function __construct()
     {
         if (session_status() !== PHP_SESSION_ACTIVE) {
-            session_save_path(__DIR__ . "/../../storage/sessions");
+            $savePath = __DIR__ . "/../../storage/sessions";
+            if (!is_dir($savePath)) {
+                @mkdir($savePath, 0770, true);
+            }
+            session_save_path($savePath);
+
+            // Rejeita IDs de sessão que o servidor não criou (fixação de sessão)
+            ini_set('session.use_strict_mode', '1');
+            ini_set('session.use_only_cookies', '1');
 
             session_set_cookie_params([
                 'lifetime' => 0,
                 'path'     => '/',
                 'domain'   => '',
-                'secure'   => false, // mude para true em produção com HTTPS
+                // Cookie só via HTTPS quando o sistema roda em HTTPS
+                'secure'   => self::isHttps(),
                 'httponly' => true,
                 'samesite' => 'Strict'
             ]);
 
             session_start();
         }
+    }
+
+    private static function isHttps(): bool
+    {
+        return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || (int)($_SERVER['SERVER_PORT'] ?? 0) === 443
+            || str_starts_with(strtolower((string)APP_URL), 'https://');
     }
 
     public function __set(string $name, $value): void

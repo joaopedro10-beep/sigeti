@@ -113,7 +113,7 @@ class TicketHistory extends AbstractModel
 
     public function changedBy(): ?User
     {
-        return User::find($this->getChangedBy());
+        return User::findCached($this->getChangedBy());
     }
 
     public static function register(

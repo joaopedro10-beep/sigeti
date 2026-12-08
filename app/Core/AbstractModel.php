@@ -90,7 +90,25 @@ abstract class AbstractModel
 
     public function save(): bool
     {
+        unset(self::$findCache[static::class]);
         return $this->exists ? $this->performUpdate() : $this->performInsert();
+    }
+
+    /** @var array<class-string, array<int, ?static>> */
+    private static array $findCache = [];
+
+    /**
+     * Como find(), mas memoriza o resultado durante a requisição.
+     * Para relações exibidas em listagens (evita N+1); não use para editar o registro.
+     * O cache do model é descartado a cada save()/delete().
+     */
+    public static function findCached(int $id): ?static
+    {
+        if (!array_key_exists($id, self::$findCache[static::class] ?? [])) {
+            self::$findCache[static::class][$id] = static::find($id);
+        }
+
+        return self::$findCache[static::class][$id];
     }
 
     public function performInsert(): bool
@@ -136,11 +154,7 @@ abstract class AbstractModel
 
         }catch (\PDOException $PDOException){
 
-            throw new \InvalidArgumentException(
-                "Erro ao inserir registro na tabela {$this->table}: " . $PDOException->getMessage(),
-                (int)$PDOException->getCode(),
-                $PDOException
-            );
+            throw DatabaseException::from("Erro ao inserir registro na tabela {$this->table}", $PDOException);
 
         }
     }
@@ -175,17 +189,15 @@ abstract class AbstractModel
 
         }catch (\PDOException $PDOException){
 
-            throw new \InvalidArgumentException(
-                "Erro ao atualizar registro na tabela {$this->table}: " . $PDOException->getMessage(),
-                (int)$PDOException->getCode(),
-                $PDOException
-            );
+            throw DatabaseException::from("Erro ao atualizar registro na tabela {$this->table}", $PDOException);
 
         }
     }
 
     public function delete(): bool
     {
+        unset(self::$findCache[static::class]);
+
         try {
 
             if (!$this->exists) {
@@ -221,11 +233,7 @@ abstract class AbstractModel
 
         }catch (\PDOException $PDOException){
 
-            throw new \InvalidArgumentException(
-                "Erro ao deletar registro na tabela {$this->table}: " . $PDOException->getMessage(),
-                (int)$PDOException->getCode(),
-                $PDOException
-            );
+            throw DatabaseException::from("Erro ao deletar registro na tabela {$this->table}", $PDOException);
 
         }
     }
@@ -257,11 +265,7 @@ abstract class AbstractModel
 
         }catch (\PDOException $PDOException){
 
-            throw new \InvalidArgumentException(
-                "Erro ao buscar registro por id: " . $PDOException->getMessage(),
-                (int)$PDOException->getCode(),
-                $PDOException
-            );
+            throw DatabaseException::from("Erro ao buscar registro por id do model " . static::class, $PDOException);
 
         }
     }
@@ -290,11 +294,7 @@ abstract class AbstractModel
 
         }catch (\PDOException $PDOException){
 
-            throw new \InvalidArgumentException(
-                "Erro ao buscar todos os registros: " . $PDOException->getMessage(),
-                (int)$PDOException->getCode(),
-                $PDOException
-            );
+            throw DatabaseException::from("Erro ao buscar todos os registros do model " . static::class, $PDOException);
 
         }
     }
@@ -346,11 +346,7 @@ abstract class AbstractModel
 
         }catch (\PDOException $PDOException){
 
-            throw new \InvalidArgumentException(
-                "Erro ao agrupar registros por {$column}: " . $PDOException->getMessage(),
-                (int)$PDOException->getCode(),
-                $PDOException
-            );
+            throw DatabaseException::from("Erro ao agrupar registros por {$column} na tabela {$this->table}", $PDOException);
 
         }
     }
@@ -393,11 +389,7 @@ abstract class AbstractModel
 
         }catch (\PDOException $PDOException){
 
-            throw new \InvalidArgumentException(
-                "Erro ao buscar registros: " . $PDOException->getMessage(),
-                (int)$PDOException->getCode(),
-                $PDOException
-            );
+            throw DatabaseException::from("Erro ao buscar registros na tabela {$this->table}", $PDOException);
 
         }
     }
@@ -435,11 +427,7 @@ abstract class AbstractModel
 
         }catch (\PDOException $PDOException){
 
-            throw new \InvalidArgumentException(
-                "Erro ao buscar primeiro registro: " . $PDOException->getMessage(),
-                (int)$PDOException->getCode(),
-                $PDOException
-            );
+            throw DatabaseException::from("Erro ao buscar primeiro registro na tabela {$this->table}", $PDOException);
 
         }
     }
@@ -488,11 +476,7 @@ abstract class AbstractModel
 
         }catch (\PDOException $PDOException){
 
-            throw new \InvalidArgumentException(
-                "Erro ao contar registros: " . $PDOException->getMessage(),
-                (int)$PDOException->getCode(),
-                $PDOException
-            );
+            throw DatabaseException::from("Erro ao contar registros na tabela {$this->table}", $PDOException);
 
         }
     }

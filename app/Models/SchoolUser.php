@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Core\AbstractModel;
-use http\Exception\InvalidArgumentException;
 
 class SchoolUser extends AbstractModel
 {
@@ -23,6 +22,9 @@ class SchoolUser extends AbstractModel
     ];
 
     protected bool $timestamps = false;
+
+    // A tabela school_users não possui deleted_at: vínculos são removidos fisicamente.
+    protected bool $softDelete = false;
 
     public function getId(): ?int
     {
@@ -74,19 +76,19 @@ class SchoolUser extends AbstractModel
 
     public function school(): ?School
     {
-        return School::find($this->getSchoolId());
+        return School::findCached($this->getSchoolId());
     }
 
     public function user(): ?User
     {
-        return User::find($this->getSchoolId());
+        return User::findCached($this->getUserId());
     }
 
     public function findBySchoolAndId(int $schoolId, int $userId): ?self
     {
         return (new static())
-            ->where("school_id", $schoolId)
-            ->where("user_id", $userId)
+            ->where("school_id", "=", $schoolId)
+            ->where("user_id", "=", $userId)
             ->first();
     }
 

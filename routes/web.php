@@ -3,7 +3,7 @@
 use CoffeeCode\Router\Router;
 
 $router = new Router(APP_URL,"@");
-$router->namespace("app\controllers");
+$router->namespace("App\Controllers");
 /*
 |--------------------------------------------------------------------------
 | Rotas da Web
@@ -39,6 +39,13 @@ require __DIR__."/teacher.php";
 */
 
 require __DIR__."/admin.php";
+
+/*
+|--------------------------------------------------------------------------
+| Conta do usuário (perfil e segurança) — qualquer perfil autenticado
+|--------------------------------------------------------------------------
+*/
+require __DIR__."/account.php";
 
 
 $router->group(null);

@@ -52,7 +52,9 @@ class Connection
                 );
             }
         } catch (PDOException $PDOException) {
-            throw new \RuntimeException("Erro na conexão: " . $PDOException->getMessage(), 500);
+            // Não expõe host/usuário/mensagem do driver: o detalhe vai para o log
+            Log::error("Falha ao conectar ao banco de dados", $PDOException);
+            throw new \RuntimeException("Não foi possível conectar ao banco de dados.", 500, $PDOException);
         }
 
         return self::$instance;

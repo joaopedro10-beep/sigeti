@@ -32,7 +32,7 @@ class CategoryController extends Controller
 
     public function store(?array $data): void
     {   Auth::requirePermission(Permission::CREATE_CATEGORY);
-        $this->validateCsrfToken($data, "tecnico/categorias/cadastrar");
+        $this->validateCsrfToken($data, "/tecnico/categorias/cadastrar");
         $newCategory = new Category();
         $errors = $newCategory->validate($data);
 
@@ -42,7 +42,7 @@ class CategoryController extends Controller
             }
             redirect("/tecnico/categorias/cadastrar");
         }
-        if($newCategory->getCategoryByName($data['name'])){
+        if($newCategory->getCategoryByName($data["name"] ?? "")){
             Message::error("Ja existe uma categoria com esse nome");
             redirect("/tecnico/categorias/cadastrar");
             return;
@@ -67,7 +67,7 @@ class CategoryController extends Controller
     public function edit(?array $data): void
     {
         Auth::requirePermission(Permission::EDIT_CATEGORY);
-        $category = Category::find($data["id"]);
+        $category = Category::find((int)($data["id"] ?? 0));
         if (!$category) {
             Message::error("Essa categoria não existe!");
             redirect("/tecnico/categorias");
@@ -81,8 +81,8 @@ class CategoryController extends Controller
     public function update(?array $data): void
     {
         Auth::requirePermission(Permission::EDIT_CATEGORY);
-        $this->validateCsrfToken($data, "tecnico/categorias/editar/" . $data['id']);
-        $category = Category::find($data["id"]);
+        $this->validateCsrfToken($data, "/tecnico/categorias/editar/" . $data['id']);
+        $category = Category::find((int)($data["id"] ?? 0));
         if (!$category) {
             Message::error("Essa categoria não existe!");
             redirect("/tecnico/categorias");
@@ -97,7 +97,7 @@ class CategoryController extends Controller
             }
             redirect("/tecnico/categorias/editar/". $category->getId());
         }
-        if($category->getCategoryByName($data['name'])){
+        if($category->getCategoryByName($data["name"] ?? "", $category->getId())){
             Message::warning("Ja existe uma categoria com esse nome");
             redirect("/tecnico/categorias/editar/" . $category->getId());
             return;
@@ -123,6 +123,23 @@ class CategoryController extends Controller
 
     public function destroy(?array $data): void
     {
+        Auth::requirePermission(Permission::DELETE_CATEGORY);
+        $this->validateCsrfToken($data, "/tecnico/categorias");
 
+        $category = Category::find((int)($data["id"] ?? 0));
+        if (!$category) {
+            Message::error("Essa categoria não existe!");
+            redirect("/tecnico/categorias");
+        }
+
+        if ($category->hasTickets()) {
+            Message::warning("Não é possível excluir: existem chamados nesta categoria.");
+            redirect("/tecnico/categorias");
+        }
+
+        $category->delete();
+
+        Message::success("Categoria excluída com sucesso!");
+        redirect("/tecnico/categorias");
     }
 }

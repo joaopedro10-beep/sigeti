@@ -1,4 +1,4 @@
-<?= $this->layout('technician/app', [
+<?= $this->layout($appLayout ?? 'technician/app', [
         'title' => $title ?? "Técnico | Categorias - " . APP_NAME,
         'menuActive' => 'categorias',
         'submenuActive' => 'todos',
@@ -73,11 +73,13 @@
                                                 </a>
 
                                                 <!-- Botão que abre o modal -->
+                                                <?php if (\App\Core\Auth::hasPermission(\App\Core\Permission::DELETE_CATEGORY)): ?>
                                                 <button type="button" class="btn btn-sm btn-danger"
                                                         data-bs-toggle="modal"
                                                         data-bs-target="#modalExcluir<?= $category->getId() ?>">
                                                     <i class="bi bi-trash-fill"></i> Excluir
                                                 </button>
+                                                <?php endif; ?>
 
                                                 <!-- Modal Excluir -->
                                                 <div class="modal fade text-left"

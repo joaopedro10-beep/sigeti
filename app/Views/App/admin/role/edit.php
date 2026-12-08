@@ -71,7 +71,7 @@
                                             </span>
                                             <input type="text" name="name" id="name"
                                                    class="form-control"
-                                                   value="<?= old('name', htmlspecialchars($role->getName())) ?>"
+                                                   value="<?= old('name', $role->getName()) ?>"
                                                    required>
                                         </div>
                                     </div>
@@ -84,7 +84,7 @@
                                             </span>
                                             <textarea name="description" id="description"
                                                       class="form-control"
-                                                      rows="3"><?= old('description', htmlspecialchars($role->getDescription() ?? '')) ?></textarea>
+                                                      rows="3"><?= old('description', $role->getDescription() ?? '') ?></textarea>
                                         </div>
                                         <small class="text-muted">Campo opcional.</small>
                                     </div>

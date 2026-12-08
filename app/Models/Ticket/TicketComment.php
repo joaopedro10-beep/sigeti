@@ -75,7 +75,7 @@ class TicketComment extends AbstractModel
 
     public function User(): ?User
     {
-        return User::find($this->getUserId());
+        return User::findCached($this->getUserId());
     }
 
 

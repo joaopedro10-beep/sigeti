@@ -71,101 +71,15 @@
                         </a>
                     </li>
 
-                    <li class="sidebar-title">Gerenciamento</li>
+                    <?= $this->insert('partials/menu-management', [
+                        'menuActive' => $menuActive ?? '',
+                        'submenuActive' => $submenuActive ?? '',
+                    ]) ?>
 
-                    <li class="sidebar-item has-sub <?= ($menuActive ?? '') === 'usuarios' ? 'active' : '' ?>">
-                        <a href="" class="sidebar-link">
-                            <i class="bi bi-people-fill"></i>
-                            <span>Usuários</span>
-                        </a>
-                        <ul class="submenu">
-                            <li class="submenu-item <?= ($menuActive ?? '') === 'usuarios' && ($submenuActive ?? '') === 'novo' ? 'active' : '' ?>">
-                                <a href="<?= url('/admin/usuarios/cadastrar') ?>" class="submenu-link">Novo</a>
-                            </li>
-                            <li class="submenu-item <?= ($menuActive ?? '') === 'usuarios' && ($submenuActive ?? '') === 'todos' ? 'active' : '' ?>">
-                                <a href="<?= url('/admin/usuarios') ?>" class="submenu-link">Todos</a>
-                            </li>
-                        </ul>
-                    </li>
-
-                    <li class="sidebar-item has-sub <?= ($menuActive ?? '') === 'perfis' ? 'active' : '' ?>">
-                        <a href="" class="sidebar-link">
-                            <i class="bi bi-shield-fill"></i>
-                            <span>Perfis</span>
-                        </a>
-                        <ul class="submenu">
-                            <li class="submenu-item <?= ($menuActive ?? '') === 'perfis' && ($submenuActive ?? '') === 'novo' ? 'active' : '' ?>">
-                                <a href="<?= url('/admin/perfis/cadastrar') ?>" class="submenu-link">Novo</a>
-                            </li>
-                            <li class="submenu-item <?= ($menuActive ?? '') === 'perfis' && ($submenuActive ?? '') === 'todos' ? 'active' : '' ?>">
-                                <a href="<?= url('/admin/perfis') ?>" class="submenu-link">Todos</a>
-                            </li>
-                        </ul>
-                    </li>
-
-                    <li class="sidebar-item has-sub <?= ($menuActive ?? '') === 'departamentos' ? 'active' : '' ?>">
-                        <a href="" class="sidebar-link">
-                            <i class="bi bi-diagram-3-fill"></i>
-                            <span>Departamentos</span>
-                        </a>
-                        <ul class="submenu">
-                            <li class="submenu-item <?= ($menuActive ?? '') === 'departamentos' && ($submenuActive ?? '') === 'novo' ? 'active' : '' ?>">
-                                <a href="<?= url('/admin/departamentos/cadastrar') ?>" class="submenu-link">Novo</a>
-                            </li>
-                            <li class="submenu-item <?= ($menuActive ?? '') === 'departamentos' && ($submenuActive ?? '') === 'todos' ? 'active' : '' ?>">
-                                <a href="<?= url('/admin/departamentos') ?>" class="submenu-link">Todos</a>
-                            </li>
-                        </ul>
-                    </li>
-
-                    <li class="sidebar-title">Configurações</li>
-
-                    <li class="sidebar-item has-sub <?= ($menuActive ?? '') === 'escolas' ? 'active' : '' ?>">
-                        <a href="" class="sidebar-link">
-                            <i class="bi bi-building"></i>
-                            <span>Escolas</span>
-                        </a>
-                        <ul class="submenu">
-                            <li class="submenu-item <?= ($menuActive ?? '') === 'escolas' && ($submenuActive ?? '') === 'nova' ? 'active' : '' ?>">
-                                <a href="<?= url('/tecnico/escolas/cadastrar') ?>" class="submenu-link">Nova</a>
-                            </li>
-                            <li class="submenu-item <?= ($menuActive ?? '') === 'escolas' && ($submenuActive ?? '') === 'todos' ? 'active' : '' ?>">
-                                <a href="<?= url('/tecnico/escolas') ?>" class="submenu-link">Todas</a>
-                            </li>
-                        </ul>
-                    </li>
-
-                    <li class="sidebar-item has-sub <?= ($menuActive ?? '') === 'categorias' ? 'active' : '' ?>">
-                        <a href="" class="sidebar-link">
-                            <i class="bi bi-tag-fill"></i>
-                            <span>Categorias</span>
-                        </a>
-                        <ul class="submenu">
-                            <li class="submenu-item <?= ($menuActive ?? '') === 'categorias' && ($submenuActive ?? '') === 'nova' ? 'active' : '' ?>">
-                                <a href="<?= url('/tecnico/categorias/cadastrar') ?>" class="submenu-link">Nova</a>
-                            </li>
-                            <li class="submenu-item <?= ($menuActive ?? '') === 'categorias' && ($submenuActive ?? '') === 'todos' ? 'active' : '' ?>">
-                                <a href="<?= url('/tecnico/categorias') ?>" class="submenu-link">Todas</a>
-                            </li>
-                        </ul>
-                    </li>
-
-                    <li class="sidebar-title">Conta</li>
-
-                    <li class="sidebar-item has-sub <?= ($menuActive ?? '') === 'conta' ? 'active' : '' ?>">
-                        <a href="" class="sidebar-link">
-                            <i class="bi bi-person-fill"></i>
-                            <span>Conta</span>
-                        </a>
-                        <ul class="submenu">
-                            <li class="submenu-item <?= ($menuActive ?? '') === 'conta' && ($submenuActive ?? '') === 'perfil' ? 'active' : '' ?>">
-                                <a href="<?= url('/perfil') ?>" class="submenu-link">Perfil</a>
-                            </li>
-                            <li class="submenu-item <?= ($menuActive ?? '') === 'conta' && ($submenuActive ?? '') === 'seguranca' ? 'active' : '' ?>">
-                                <a href="<?= url('/seguranca') ?>" class="submenu-link">Segurança</a>
-                            </li>
-                        </ul>
-                    </li>
+                    <?= $this->insert('partials/menu-account', [
+                        'menuActive' => $menuActive ?? '',
+                        'submenuActive' => $submenuActive ?? '',
+                    ]) ?>
 
                     <li class="sidebar-item">
                         <a href="#" class="sidebar-link" data-bs-toggle="modal" data-bs-target="#modalSair">

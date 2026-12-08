@@ -66,25 +66,42 @@ class RolePermission extends AbstractModel
         return Permission::find($this->getPermissionId());
     }
 
+    /**
+     * Cache por requisição: role_id => [nome_da_permissao => true]
+     */
+    private static array $permissionCache = [];
+
+    public static function permissionNamesByRole(int $roleId): array
+    {
+        if (!isset(self::$permissionCache[$roleId])) {
+            $sql = "SELECT p.name
+                    FROM role_permissions rp
+                    INNER JOIN permissions p ON p.id = rp.permission_id
+                    WHERE rp.role_id = :role_id";
+
+            $instance = new static();
+            $statement = $instance->connection->prepare($sql);
+            $statement->bindValue(":role_id", $roleId, \PDO::PARAM_INT);
+            $statement->execute();
+
+            self::$permissionCache[$roleId] = array_fill_keys(
+                $statement->fetchAll(\PDO::FETCH_COLUMN),
+                true
+            );
+        }
+
+        return self::$permissionCache[$roleId];
+    }
+
     public static function userHasPermission(int $roleId, string $permission): bool
     {
-        $sql = "SELECT COUNT(*) as total
-                FROM role_permissions rp
-                INNER JOIN permissions p ON p.id = rp.permission_id
-                WHERE rp.role_id = :role_id
-                  AND p.name = :permission";
-
-        $instance = new static();
-        $statement = $instance->connection->prepare($sql);
-        $statement->bindValue(":role_id", $roleId, \PDO::PARAM_INT);
-        $statement->bindValue(":permission", $permission, \PDO::PARAM_STR);
-        $statement->execute();
-
-        return (int) $statement->fetch(\PDO::FETCH_ASSOC)["total"] > 0;
+        return isset(self::permissionNamesByRole($roleId)[$permission]);
     }
 
     public static function syncPermissions(int $roleId, array $permissionIds): void
     {
+        unset(self::$permissionCache[$roleId]);
+
         $instance = new static();
 
         $sqlDelete = "DELETE FROM role_permissions WHERE role_id = :role_id";

@@ -6,6 +6,7 @@ use App\Core\AbstractModel;
 use App\Models\Category;
 use App\Models\School;
 use App\Models\User;
+use App\Models\SchoolUser;
 
 class Ticket extends AbstractModel
 {
@@ -99,8 +100,8 @@ class Ticket extends AbstractModel
         if (strlen($title) < 10) {
             throw new \InvalidArgumentException("O titulo deve ter pelo menos 10 caracteres!");
         }
-        if (strlen($title) > 30) {
-            throw new \InvalidArgumentException("O titulo deve ter no maximo 30 caracteres!");
+        if (mb_strlen($title) > 150) {
+            throw new \InvalidArgumentException("O titulo deve ter no maximo 150 caracteres!");
         }
 
         $this->attributes["title"] = $title;
@@ -220,6 +221,39 @@ class Ticket extends AbstractModel
         $this->attributes["closed_at"] = $now->format("Y-m-d H:i:s");
     }
 
+    /** Status a partir dos quais o chamado é considerado encerrado (conta para o tempo de resolução). */
+    public const CLOSED_STATUSES = [
+        self::RESOLVED,
+        self::FINISHED,
+        self::ARCHIVED,
+    ];
+
+    /**
+     * Aplica um novo status, registrando a data de encerramento na primeira vez
+     * em que o chamado chega a um status de encerramento.
+     */
+    public function changeStatus(string $newStatus): void
+    {
+        $this->setStatus($newStatus);
+
+        if (in_array($newStatus, self::CLOSED_STATUSES, true) && !$this->getClosedAt()) {
+            $this->setClosedAt();
+        }
+    }
+
+    public static function statusLabel(?string $status): string
+    {
+        return match ($status) {
+            self::OPEN => "Aberto",
+            self::IN_PROGRESS => "Em andamento",
+            self::WAITING => "Aguardando",
+            self::RESOLVED => "Resolvido",
+            self::FINISHED => "Finalizado",
+            self::ARCHIVED => "Arquivado",
+            default => "—",
+        };
+    }
+
     public function getClosedAt(): ?string
     {
         return $this->attributes["closed_at"] ?? null;
@@ -227,23 +261,23 @@ class Ticket extends AbstractModel
 
     public function school(): ?School
     {
-        return $this->getSchoolId() > 0 ? School::find($this->getSchoolId()) : null;
+        return $this->getSchoolId() > 0 ? School::findCached($this->getSchoolId()) : null;
     }
 
     public function category(): ?Category
     {
-        return $this->getCategoryId() > 0 ? Category::find($this->getCategoryId()) : null;
+        return $this->getCategoryId() > 0 ? Category::findCached($this->getCategoryId()) : null;
     }
 
     public function openedBy(): ?User
     {
-        return $this->getOpenedBy() > 0 ? User::find($this->getOpenedBy()) : null;
+        return $this->getOpenedBy() > 0 ? User::findCached($this->getOpenedBy()) : null;
 
     }
 
     public function assignedTo(): ?User
     {
-        return $this->getAssignedTo() > 0 ? User::find($this->getAssignedTo()) : null;
+        return $this->getAssignedTo() > 0 ? User::findCached($this->getAssignedTo()) : null;
     }
 
     public function validateBusinessRules(array $data): ?array
@@ -255,43 +289,30 @@ class Ticket extends AbstractModel
 
         }
         if (!empty($data['school_id']) && !School::find((int)$data['school_id'])) {
-            $errors[] = "Categoria não encontrada ou não existe!";
+            $errors[] = "Escola não encontrada ou não existe!";
         }
 
         if (!empty($data['opened_by'])) {
 
             $openedBy = User::find((int)$data['opened_by']);
-            if (!$openedBy) {
-                $errors[] = "Usuarios não encontrado ou não existe!";
 
-            } else if ($openedBy->getRole() !== User::TEACHER) {
-                $errors[] = "O usuario selecionado não tem o perfil de professor!";
-            }
-            $linksSchoolUser = $openedBy->schoolUserLinks();
+            if (!$openedBy || $openedBy->getStatus() !== User::ACTIVE) {
+                $errors[] = "Solicitante não encontrado ou inativo!";
+            } else if (!$openedBy->isRequester()) {
+                $errors[] = "O usuário selecionado não tem perfil de solicitante!";
+            } else {
+                $validSchoolsId = array_map(
+                    fn(SchoolUser $link) => $link->getSchoolId(),
+                    $openedBy->schoolUserLinks()
+                );
 
-            $validSchoolsId = [];
-
-            foreach ($linksSchoolUser as $link) {
-                $validSchoolsId[] = $link->getSchoolId();
-            }
-            if (!in_array((int)$data['school_id'], $validSchoolsId, true)) {
-                $errors[] = "Escola não esta vinculada ao professor selecionado!";
-            }
-
-            if (!empty($data['assigned_to'])) {
-
-                $assignedTo = User::find((int)$data['assigned_to']);
-                if (!$assignedTo) {
-                    $errors[] = "Usuarios não encontrado ou não existe!";
-
-                } else if ($assignedTo->getRole() !== User::TECHNICIAN) {
-                    $errors[] = "O usuario selecionado não tem o perfil de tecnico!";
+                if (!in_array((int)$data['school_id'], $validSchoolsId, true)) {
+                    $errors[] = "A escola não está vinculada ao solicitante selecionado!";
                 }
             }
-
         }
 
-        return $errors;
+        return array_merge($errors, $this->validateTechnician($data));
     }
 
     public function validateBusinessRulesForTeacher(array $data): array
@@ -311,73 +332,83 @@ class Ticket extends AbstractModel
         if (!empty($data['assigned_to'])) {
 
             $assignedTo = User::find((int)$data['assigned_to']);
-            if (!$assignedTo) {
-                $errors[] = "Usuarios não encontrado ou não existe!";
+            if (!$assignedTo || $assignedTo->getStatus() !== User::ACTIVE) {
+                $errors[] = "Responsável não encontrado ou inativo!";
 
-            } else if ($assignedTo->getRole() !== User::TECHNICIAN) {
-                $errors[] = "O usuario selecionado não tem o perfil de tecnico!";
+            } else if (!$assignedTo->canHandleTickets()) {
+                $errors[] = "O usuário selecionado não pode receber chamados!";
             }
         }
         return $errors;
     }
 
-    public function validateStatusTransition(string $newStatus): ?array
+    public function validateStatusTransition(?string $newStatus): array
     {
         $errors = [];
         $currentStatus = $this->getStatus();
+
+        if (!in_array($newStatus, self::STATUS, true)) {
+            return ["O status informado é inválido!"];
+        }
+
         if ($newStatus === $currentStatus) {
             return [];
         }
-        $allowedStatus = self::ALLOWED_TRANSITIONS[$currentStatus];
+        $allowedStatus = self::ALLOWED_TRANSITIONS[$currentStatus] ?? [];
         if (!in_array($newStatus, $allowedStatus, true)) {
-            $errors[] = "Não é permitido alterar o status de {$currentStatus} para {$newStatus}!";
+            $errors[] = "Não é permitido alterar o status de " . self::statusLabel($currentStatus) . " para " . self::statusLabel($newStatus) . "!";
         }
         return $errors;
     }
 
 
-    public function ticketsOrderedByStatusPriorityAndOpeningDate(): array
+    /** Converte o trecho da URL (ex.: "em-andamento") no status do banco, ou null se inválido. */
+    public static function statusFromSlug(?string $slug): ?string
+    {
+        return [
+            "abertos" => self::OPEN,
+            "em-andamento" => self::IN_PROGRESS,
+            "aguardando" => self::WAITING,
+            "resolvidos" => self::RESOLVED,
+            "finalizados" => self::FINISHED,
+            "arquivados" => self::ARCHIVED,
+        ][$slug ?? ""] ?? null;
+    }
+
+    public function ticketsOrderedByStatusPriorityAndOpeningDate(?string $status = null): array
     {
         $sql = "SELECT * FROM {$this->table}
-        WHERE deleted_at IS NULL
+        WHERE deleted_at IS NULL" . ($status ? " AND status = :status" : "") . "
         ORDER BY FIELD(status, 'aberto', 'em_andamento', 'aguardando','resolvido', 'finalizado', 'arquivado'),
         FIELD(priority, 'alta', 'media', 'baixa'),
         opened_at DESC
         ";
 
-
         $statement = $this->connection->prepare($sql);
-        $statement->execute();
-        $rows = $statement->fetchAll(\PDO::FETCH_ASSOC);
+        $statement->execute($status ? ["status" => $status] : []);
 
-        $results = [];
-        foreach ($rows as &$row) {
-            $results[] = static::hydrate($row);
-        }
-        return $results;
+        return array_map(fn($row) => static::hydrate($row), $statement->fetchAll(\PDO::FETCH_ASSOC));
     }
 
-    public function ticketsOrderedByStatusPriorityAndOpeningDateByUser(int $userId): array
+    public function ticketsOrderedByStatusPriorityAndOpeningDateByUser(int $userId, ?string $status = null): array
     {
         $sql = "SELECT * FROM {$this->table}
-        WHERE opened_by = :opened_by  AND deleted_at IS NULL
-        ORDER BY 
+        WHERE opened_by = :opened_by AND deleted_at IS NULL" . ($status ? " AND status = :status" : "") . "
+        ORDER BY
         FIELD(status, 'aberto', 'em_andamento', 'aguardando','resolvido', 'finalizado', 'arquivado'),
         FIELD(priority, 'alta', 'media', 'baixa'),
         opened_at ASC
         ";
 
+        $params = ["opened_by" => $userId];
+        if ($status) {
+            $params["status"] = $status;
+        }
 
         $statement = $this->connection->prepare($sql);
-        $statement->bindParam(':opened_by', $userId, \PDO::PARAM_INT);
-        $statement->execute();
-        $rows = $statement->fetchAll(\PDO::FETCH_ASSOC);
+        $statement->execute($params);
 
-        $results = [];
-        foreach ($rows as $row) {
-            $results[] = static::hydrate($row);
-        }
-        return $results;
+        return array_map(fn($row) => static::hydrate($row), $statement->fetchAll(\PDO::FETCH_ASSOC));
     }
 
     public function countTicketsByMonth(?int $userId = null, ?int $year = null): array
@@ -386,12 +417,12 @@ class Ticket extends AbstractModel
         $year = $year ?? (int)date('Y');
         $sql = "select MONTH(opened_at) as month, count(*) as quantity
                 from {$this->table}
-                where year(opened_at) = :year";
+                where tickets.deleted_at IS NULL and year(opened_at) = :year";
 
         if ($userId) {
             $sql .= " and opened_by = :user_id ";
         }
-        $sql .= "group by month(opened_at)
+        $sql .= " group by month(opened_at)
         order by month(opened_at)";
 
 
@@ -420,7 +451,7 @@ class Ticket extends AbstractModel
                 from {$this->table}
                 inner join categories
                 on tickets.category_id = categories.id
-                where year(opened_at) = :year";
+                where tickets.deleted_at IS NULL and year(opened_at) = :year";
 
         if ($userId) {
             $sql .= " and opened_by = :user_id ";
@@ -452,7 +483,7 @@ class Ticket extends AbstractModel
         $year = $year ?? (int)date('Y');
         $sql = "select status as status, count(*) as total
                 from {$this->table}
-                where year(opened_at) = :year";
+                where tickets.deleted_at IS NULL and year(opened_at) = :year";
 
         if ($userId) {
             $sql .= " and opened_by = :user_id ";
@@ -555,6 +586,22 @@ class Ticket extends AbstractModel
         }
 
         return $result;
+    }
+
+    /**
+     * Anos que possuem chamados, do mais recente para o mais antigo.
+     */
+    public function availableYears(): array
+    {
+        $sql = "SELECT DISTINCT YEAR(opened_at) AS year
+                FROM {$this->table}
+                WHERE deleted_at IS NULL
+                ORDER BY year DESC";
+
+        $statement = $this->connection->prepare($sql);
+        $statement->execute();
+
+        return array_map('intval', $statement->fetchAll(\PDO::FETCH_COLUMN));
     }
 
     public static function totalOpenTickets()

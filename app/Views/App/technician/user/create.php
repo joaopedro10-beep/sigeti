@@ -1,4 +1,4 @@
-<?= $this->layout('technician/app', [
+<?= $this->layout($appLayout ?? 'technician/app', [
         "title" => $title ?? "Técnico | Novo Usuário - " . APP_NAME,
         "menuActive" => "usuarios",
         "submenuActive" => "novo",
@@ -105,17 +105,17 @@
                                             <label for="role" class="form-label">Perfil</label>
                                             <div class="input-group">
                                                 <span class="input-group-text"><i class="bi bi-shield-fill"></i></span>
-                                                <select name="role" id="role" class="form-select" required>
+                                                <select name="role_id" id="role" class="form-select" required>
                                                     <option value=""
-                                                            disabled selected>
+                                                            disabled <?= old('role_id') === '' ? 'selected' : '' ?>>
                                                         Selecione o perfil
                                                     </option>
-                                                    <option value="professor">
-                                                        Professor
-                                                    </option>
-                                                    <option value="tecnico">
-                                                        Técnico
-                                                    </option>
+                                                    <?php foreach ($roles as $role): ?>
+                                                        <option value="<?= $role->getId() ?>"
+                                                                <?= old('role_id') === (string)$role->getId() ? 'selected' : '' ?>>
+                                                            <?= htmlspecialchars($role->getName()) ?>
+                                                        </option>
+                                                    <?php endforeach; ?>
                                                 </select>
                                             </div>
                                         </div>
@@ -242,9 +242,15 @@
         <option value="<?= $school->getId() ?>"><?= htmlspecialchars($school->getName()) ?></option>
     <?php endforeach; ?>`;
 
-    roleSelect.addEventListener('change', function () {
-        schoolLinks.style.display = this.value === 'professor' ? 'block' : 'none';
-    });
+    // Perfis solicitantes precisam de vínculo com escola
+    const requesterRoleIds = <?= json_encode(array_map('strval', $requesterRoleIds)) ?>;
+
+    function toggleSchoolLinks() {
+        schoolLinks.style.display = requesterRoleIds.includes(roleSelect.value) ? 'block' : 'none';
+    }
+
+    roleSelect.addEventListener('change', toggleSchoolLinks);
+    toggleSchoolLinks();
 
     document.getElementById('addSchoolLink').addEventListener('click', function () {
         const row = document.createElement('div');

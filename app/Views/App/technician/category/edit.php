@@ -1,4 +1,4 @@
-<?= $this->layout('technician/app', [
+<?= $this->layout($appLayout ?? 'technician/app', [
         "title" => $title ?? "Técnico | Editar Categoria - " . APP_NAME,
         "menuActive" => "categorias",
         "submenuActive" => "todos",
@@ -58,7 +58,7 @@
                                         <input type="text" name="name" id="name"
                                                class="form-control"
                                                placeholder="Nome da categoria"
-                                               value="<?= old('name', htmlspecialchars($category->getName())) ?>"
+                                               value="<?= old('name', $category->getName()) ?>"
                                                required>
                                     </div>
                                 </div>
@@ -74,7 +74,7 @@
                                                   class="form-control"
                                                   placeholder="Descreva a categoria"
                                                   rows="4"
-                                                  required><?= old('description', htmlspecialchars($category->getDescription())) ?></textarea>
+                                                  required><?= old('description', $category->getDescription()) ?></textarea>
                                     </div>
                                 </div>
 

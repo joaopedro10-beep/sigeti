@@ -1,6 +1,5 @@
 var data = window.dashboardData?.ticketsByPriorityAndStatus;
 
-console.log(window.dashboardData.ticketsByPriorityAndStatus)
 
 var statusLabels = [
     "Aberto",

@@ -1,4 +1,4 @@
-<?= $this->layout('technician/app', [
+<?= $this->layout($appLayout ?? 'technician/app', [
         "title" => $title ?? "Técnico | Nova Categoria - " . APP_NAME,
         "menuActive" => "categorias",
         "submenuActive" => "nova",

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Core\AbstractModel;
+use App\Core\Permission;
 use App\Models\Department\UserDepartment;
 use App\Models\Role\Role;
 use App\Models\Role\RolePermission;
@@ -20,12 +21,17 @@ class User extends AbstractModel
         "password",
         "document",
         "role_id",
-        "role",
-        "last_login_at",
         "status",
-        "reset_token",
-        "reset_expires_at"
     ];
+    // last_login_at, reset_token e reset_expires_at NÃO são preenchíveis em massa:
+    // são controlados por setLastLoginAt(), setResetToken() e clearResetToken().
+
+    /** Validade do link de redefinição de senha, em horas. */
+    public const RESET_TOKEN_TTL_HOURS = 2;
+
+    /** bcrypt (PASSWORD_DEFAULT) considera apenas os primeiros 72 bytes. */
+    public const PASSWORD_MIN = 8;
+    public const PASSWORD_MAX = 72;
 
     protected array $required = [
         "name" => "O campo NOME é obrigatório.",
@@ -37,14 +43,6 @@ class User extends AbstractModel
     protected bool $timestamps = true;
 
     protected bool $softDelete = true;
-
-    public const TEACHER = "professor";
-    public const TECHNICIAN = "tecnico";
-
-    private const ROLES = [
-        self::TEACHER,
-        self::TECHNICIAN
-    ];
 
     public const REGISTERED = "registrado";
     public const ACTIVE = "ativo";
@@ -98,8 +96,10 @@ class User extends AbstractModel
             throw new \InvalidArgumentException("A senha não pode ser null ou vazia.");
         }
 
-        if (strlen($password) < 8 || strlen($password) > 16) {
-            throw new \InvalidArgumentException("A senha deve ter entre 8 e 16 caracteres.");
+        if (strlen($password) < self::PASSWORD_MIN || strlen($password) > self::PASSWORD_MAX) {
+            throw new \InvalidArgumentException(
+                "A senha deve ter entre " . self::PASSWORD_MIN . " e " . self::PASSWORD_MAX . " caracteres."
+            );
         }
 
         $this->attributes["password"] = password_hash($password, PASSWORD_DEFAULT);
@@ -143,14 +143,40 @@ class User extends AbstractModel
         $this->attributes["role_id"] = $roleId;
     }
 
-    public function getRoleId(): int
+    public function getRoleId(): ?int
     {
-        return $this->attributes["role_id"];
+        return isset($this->attributes["role_id"]) ? (int)$this->attributes["role_id"] : null;
     }
+
+    private ?Role $roleCache = null;
 
     public function role(): ?Role
     {
-        return $this->getRoleId() ? Role::find($this->getRoleId()) : null;
+        if (!$this->getRoleId()) {
+            return null;
+        }
+
+        if ($this->roleCache === null || $this->roleCache->getId() !== $this->getRoleId()) {
+            $this->roleCache = Role::findCached($this->getRoleId());
+        }
+
+        return $this->roleCache;
+    }
+
+    /**
+     * Usuário solicitante (ex.: professor): abre chamados e precisa de vínculo com escola.
+     */
+    public function isRequester(): bool
+    {
+        return (bool)$this->role()?->isRequester();
+    }
+
+    /**
+     * Usuário que pode assumir / receber chamados (ex.: técnico).
+     */
+    public function canHandleTickets(): bool
+    {
+        return (bool)$this->role()?->canHandleTickets();
     }
 
     public function hasPermission(string $permission): bool
@@ -199,22 +225,6 @@ class User extends AbstractModel
         return (new UserDepartment())
                 ->where("user_id", "=", $this->getId())
                 ->count() > 0;
-    }
-
-    public function setRole(?string $role): void
-    {
-        $role = $role ?? self::TEACHER;
-
-        if (!in_array($role, self::ROLES)) {
-            throw new \InvalidArgumentException("O perfil é inválido.");
-        }
-
-        $this->attributes["role"] = $role;
-    }
-
-    public function getRole(): ?string
-    {
-        return $this->attributes["role"];
     }
 
     public function setLastLoginAt(): void
@@ -268,7 +278,9 @@ class User extends AbstractModel
     {
         $timezone = new \DateTimeZone(APP_TIMEZONE);
         $expiresAt = new \DateTimeImmutable("now", $timezone);
-        $this->attributes["reset_expires_at"] = $expiresAt->modify("+2 hours")->format("Y-m-d H:i:s");
+        $this->attributes["reset_expires_at"] = $expiresAt
+            ->modify("+" . self::RESET_TOKEN_TTL_HOURS . " hours")
+            ->format("Y-m-d H:i:s");
     }
 
     public function getResetExpiresAt(): ?string
@@ -276,10 +288,52 @@ class User extends AbstractModel
         return $this->attributes["reset_expires_at"] ?? null;
     }
 
-    public static function findByResetToken(string $token): ?self
+    /**
+     * Invalida o link de redefinição (uso único).
+     */
+    public function clearResetToken(): void
     {
-        $hash = hash("sha256", $token);
-        return (new static())->where("reset_token", "=", $hash)->first();
+        $this->attributes["reset_token"] = null;
+        $this->attributes["reset_expires_at"] = null;
+    }
+
+    public function isResetTokenExpired(): bool
+    {
+        $expiresAt = $this->getResetExpiresAt();
+
+        if (!$expiresAt) {
+            return true;
+        }
+
+        $timezone = new \DateTimeZone(APP_TIMEZONE);
+
+        return new \DateTimeImmutable("now", $timezone) >= new \DateTimeImmutable($expiresAt, $timezone);
+    }
+
+    /**
+     * Token no formato gerado por setResetToken(): 64 caracteres hexadecimais.
+     */
+    public static function isValidResetTokenFormat(?string $token): bool
+    {
+        return is_string($token) && strlen($token) === 64 && ctype_xdigit($token);
+    }
+
+    /**
+     * Usuário dono de um token de redefinição válido e ainda não expirado.
+     */
+    public static function findByValidResetToken(?string $token): ?self
+    {
+        if (!self::isValidResetTokenFormat($token)) {
+            return null;
+        }
+
+        $user = (new static())->where("reset_token", "=", hash("sha256", $token))->first();
+
+        if (!$user || $user->isResetTokenExpired()) {
+            return null;
+        }
+
+        return $user;
     }
 
     public function schools(): ?array
@@ -290,7 +344,7 @@ class User extends AbstractModel
 
         /** @var SchoolUser $link */
         foreach ($links as $link) {
-            $schools[] = School::find($link->getSchoolId());
+            $schools[] = School::findCached($link->getSchoolId());
         }
 
         return $schools ?? null;
@@ -301,9 +355,23 @@ class User extends AbstractModel
         return (new SchoolUser())->where("user_id", "=", $this->getId())->get();
     }
 
-    public static function usersByRole(string $role): ?array
+    /**
+     * Usuários ativos que abrem chamados apenas para si (solicitantes).
+     */
+    public static function requesters(): array
     {
-        return (new static())->where("role", "=", $role)->get();
+        return array_values(array_filter(
+            self::usersByPermission(Permission::VIEW_MY_TICKETS),
+            fn(User $user) => $user->isRequester()
+        ));
+    }
+
+    /**
+     * Usuários ativos que podem receber chamados atribuídos.
+     */
+    public static function ticketHandlers(): array
+    {
+        return self::usersByPermission(Permission::TAKE_TICKET);
     }
 
     public function existsUserByEmail(string $email, ?int $ignoreId = null): bool
@@ -341,6 +409,10 @@ class User extends AbstractModel
     public function validateBusinessRule(?int $ignoreId = null): array
     {
         $errors = [];
+
+        if (!$this->role()) {
+            $errors[] = "O perfil selecionado não existe.";
+        }
 
         if ($this->existsUserByEmail($this->getEmail(), $ignoreId)) {
             $errors[] = "Já existe um usuário com esse e-mail.";
@@ -434,5 +506,19 @@ class User extends AbstractModel
         }
 
         return $recentRegisteredUsers;
+    }
+
+    /** Quantidade de chamados não encerrados em que o usuário é o responsável. */
+    public function countOpenAssignedTickets(): int
+    {
+        $closed = implode(",", array_map(fn($s) => $this->connection->quote($s), Ticket::CLOSED_STATUSES));
+
+        $statement = $this->connection->prepare(
+            "SELECT COUNT(*) FROM tickets
+             WHERE assigned_to = :id AND deleted_at IS NULL AND status NOT IN ({$closed})"
+        );
+        $statement->execute(["id" => $this->getId()]);
+
+        return (int)$statement->fetchColumn();
     }
 }

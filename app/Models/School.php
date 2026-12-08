@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Core\AbstractModel;
-use http\Exception\InvalidArgumentException;
 
 class School extends AbstractModel
 {
@@ -127,5 +126,25 @@ class School extends AbstractModel
         }
 
         return $errors;
+    }
+
+    /** Retorna o motivo que impede a exclusão da escola, ou null se puder ser excluída. */
+    public function deletionBlocker(): ?string
+    {
+        $statement = $this->connection->prepare(
+            "SELECT COUNT(*) FROM tickets WHERE school_id = :id AND deleted_at IS NULL"
+        );
+        $statement->execute(["id" => $this->getId()]);
+        if ((int)$statement->fetchColumn() > 0) {
+            return "Não é possível excluir: existem chamados vinculados a esta escola.";
+        }
+
+        $statement = $this->connection->prepare("SELECT COUNT(*) FROM school_users WHERE school_id = :id");
+        $statement->execute(["id" => $this->getId()]);
+        if ((int)$statement->fetchColumn() > 0) {
+            return "Não é possível excluir: existem usuários vinculados a esta escola.";
+        }
+
+        return null;
     }
 }

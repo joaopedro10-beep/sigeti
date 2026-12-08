@@ -15,6 +15,9 @@ date_default_timezone_set(APP_TIMEZONE);
 define("APP_ENV", $_ENV['APP_ENV'] ?? "production");
 define("APP_DEBUG", in_array(APP_ENV, ["local", "development"], true));
 
+// Minutos sem atividade até a sessão do usuário logado ser encerrada
+define("SESSION_IDLE_MINUTES", max(1, (int)($_ENV['SESSION_IDLE_MINUTES'] ?? 30)));
+
 // Perfil (roles.id) atribuído a quem se cadastra pela tela pública. Padrão: 4 = Solicitante.
 define("DEFAULT_ROLE_ID", (int)($_ENV['DEFAULT_ROLE_ID'] ?? 4));
 
